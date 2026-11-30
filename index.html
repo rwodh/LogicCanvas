@@ -4,9 +4,65 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Map Navigator</title>
+    <link rel="stylesheet" href="/src/ui/styles.css" />
   </head>
   <body>
-    <h1 id="title"></h1>
+    <div id="app">
+      <header class="topbar">
+        <h1>Map Navigator</h1>
+        <button type="button" id="btn-new">New</button>
+        <button type="button" id="btn-open">Open…</button>
+        <button type="button" id="btn-save">Save</button>
+        <input type="file" id="file-input" accept=".json,application/json" hidden />
+        <label class="field">Graph <input type="text" id="graph-name" autocomplete="off" /></label>
+        <fieldset class="dir">
+          <legend class="sr-only">Edge direction</legend>
+          <label><input type="radio" name="dir" value="undirected" /> Undirected</label>
+          <label><input type="radio" name="dir" value="directed" /> Directed</label>
+        </fieldset>
+      </header>
+
+      <aside class="sidebar">
+        <section>
+          <h2>Tools</h2>
+          <div id="tools" class="tools">
+            <button type="button" data-tool="select"><span class="key">1</span> Select / Move</button>
+            <button type="button" data-tool="node"><span class="key">2</span> Add node</button>
+            <button type="button" data-tool="edge"><span class="key">3</span> Add edge</button>
+            <button type="button" data-tool="delete"><span class="key">4</span> Delete</button>
+          </div>
+        </section>
+        <section>
+          <h2>Selected</h2>
+          <p id="props-empty" class="muted">Nothing selected.</p>
+          <div id="props-node" hidden>
+            <p id="node-summary" class="muted"></p>
+            <label class="field">Label <input type="text" id="node-label" autocomplete="off" /></label>
+            <div class="row">
+              <button type="button" id="btn-start"><span class="key">S</span> Set start</button>
+              <button type="button" id="btn-end"><span class="key">E</span> Set end</button>
+            </div>
+          </div>
+          <div id="props-edge" hidden>
+            <p id="edge-summary" class="muted"></p>
+            <label class="field">Weight <input type="text" id="edge-weight" inputmode="decimal" autocomplete="off" /></label>
+          </div>
+        </section>
+        <section class="help muted">
+          <p>Wheel: zoom. Drag empty space (or Space + drag, or middle button): pan.</p>
+          <p>Delete / Backspace removes the selection. Esc cancels.</p>
+        </section>
+      </aside>
+
+      <main class="stage">
+        <canvas id="canvas" tabindex="0" aria-label="Graph editor canvas"></canvas>
+      </main>
+
+      <footer class="status">
+        <span id="status-text"></span>
+        <span id="status-zoom" class="muted"></span>
+      </footer>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
