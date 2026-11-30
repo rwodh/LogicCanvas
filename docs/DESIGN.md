@@ -1,7 +1,7 @@
 # Map Navigator v2 — Design
 
-Status: Milestone 1 (design only). No application code exists yet.
-Branch: `claude/v2-design`. Licence for the project: MIT.
+Status: Milestone 1 design, approved. Implementation in progress: M2a (scaffold, graph model, JSON)
+is done; the editor and renderer (M2b) come next. Licence for the project: MIT.
 
 ---
 
@@ -1022,14 +1022,12 @@ panel and compare mode (decision log #5).
 | 14 | A* scale `s = min(w/len)` over edges with `len > 0`; `s = 0` → behaves as Dijkstra with a notice. | §10.1 |
 | 15 | JSON save/load lands in M2; the v1 importer lands in M3. | §10 |
 | 16 | Core and algorithms are DOM-free, enforced by a separate tsconfig and an architecture test. | §3 |
+| 17 | New edge weight defaults to the rounded Euclidean length (keeps the A* scale near 1). | Owner |
+| 18 | Undo/redo comes after M4, not in M2. | Owner |
+| 19 | `maxSteps` default is 200,000. | Owner |
+| 20 | M8: saved JSON stores the image name and size, not the image; the user re-selects it on load. | Owner |
+| 21 | M9: roads only first; map tiles maybe later. | Owner |
 
-### 12.2 Open questions (not blocking M2)
+### 12.2 Open questions
 
-1. **New edge weight default**: rounded Euclidean length (proposed, keeps A* scale near 1) or 1?
-2. **Undo/redo in the editor**: not in the M2 scope. Add it in M2 (cheap if every edit is a command
-   object) or defer?
-3. **Trace cap**: is 200,000 steps a good default?
-4. **M8 save format**: embed the image in the saved JSON as a data URL (one file, larger) or store
-   only its name and ask for it again on load?
-5. **M9 background**: draw roads only, or show OSM map tiles behind them (adds the tile usage policy
-   and a network dependency)?
+None.
