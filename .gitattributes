@@ -1,1 +1,5 @@
 * text=auto eol=lf
+tests/fixtures/v1/*.map -text
+tests/fixtures/v1/*.nodes -text
+public/samples/*.map -text
+public/samples/*.nodes -text
