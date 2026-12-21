@@ -7,6 +7,7 @@ import { attachEditorInput } from './editor/pointer';
 import { downloadTextFile, readTextFile } from './file-io';
 import { confirmDialog, showDialog } from './panels/dialog';
 import { byId } from './panels/dom';
+import { mountPlayback } from './panels/playback';
 import { mountProperties } from './panels/properties';
 import { TOOLS, createEditorStore, type EditorState, type Tool } from './state';
 
@@ -30,7 +31,9 @@ export function startApp(): void {
   const store = createEditorStore();
   const canvas = byId<HTMLCanvasElement>('canvas');
   const renderer = new CanvasRenderer(canvas);
-  attachEditorInput(canvas, store);
+  let refresh = (): void => {};
+  const playback = mountPlayback(store, () => refresh());
+  attachEditorInput(canvas, store, () => playback.canEdit());
   mountProperties(store);
 
   const fitView = (): void => {
@@ -54,24 +57,36 @@ export function startApp(): void {
   const toolButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('#tools button'));
   const statusText = byId('status-text');
   const statusZoom = byId('status-zoom');
+  const editorSections = ['editor-tools', 'editor-properties', 'editor-help'].map((id) => byId(id));
 
   const update = (st: Readonly<EditorState>): void => {
+    playback.sync(st);
+    const editing = playback.canEdit();
     renderer.setInput({
       graph: st.graph,
       viewport: st.viewport,
-      selection: st.selection,
-      edgeFrom: st.edgeFrom,
-      cursor: st.cursor,
+      selection: editing ? st.selection : null,
+      edgeFrom: editing ? st.edgeFrom : null,
+      cursor: editing ? st.cursor : null,
+      visual: playback.visual(),
     });
-    canvas.style.cursor = CURSORS[st.tool];
+    canvas.style.cursor = editing ? CURSORS[st.tool] : 'grab';
+    canvas.setAttribute('aria-label', editing ? 'Graph editor canvas' : 'Algorithm playback canvas');
+    nameInput.disabled = !editing;
+    for (const section of editorSections) section.hidden = !editing;
     if (document.activeElement !== nameInput) nameInput.value = st.graph.meta.name;
-    for (const r of dirRadios) r.checked = (r.value === 'directed') === st.graph.directed;
+    for (const r of dirRadios) {
+      r.checked = (r.value === 'directed') === st.graph.directed;
+      r.disabled = !editing;
+    }
     for (const b of toolButtons) b.setAttribute('aria-pressed', String(b.dataset.tool === st.tool));
-    statusText.textContent = st.message ? st.message.text : HINTS[st.tool];
-    statusText.className = st.message?.kind === 'error' ? 'error' : '';
+    statusText.textContent = !editing ? 'Playback: drag to pan, scroll to zoom. Back to edit to change the graph.'
+      : st.message ? st.message.text : HINTS[st.tool];
+    statusText.className = editing && st.message?.kind === 'error' ? 'error' : '';
     const g = st.graph;
     statusZoom.textContent = `${g.nodes.length} nodes, ${g.edges.length} edges · zoom ${Math.round(st.viewport.zoom * 100)}%`;
   };
+  refresh = () => update(store.getState());
   store.subscribe(update);
   update(store.getState());
 
@@ -91,6 +106,7 @@ export function startApp(): void {
 
   byId('btn-new').addEventListener('click', async () => {
     if (!(await okToReplace('New graph'))) return;
+    playback.exit();
     newGraph(store);
     store.setState({ viewport: fitToGraph([], 0, 0) });
   });
@@ -139,6 +155,7 @@ export function startApp(): void {
       const ok = await confirmDialog(`Open ${file.name}?`, lines, 'Open', problems);
       if (!ok) return;
     }
+    playback.exit();
     replaceGraph(store, graph, `Opened ${file.name}`);
     fitView();
   });

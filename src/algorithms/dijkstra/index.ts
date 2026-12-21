@@ -70,7 +70,6 @@ export const dijkstra: AlgorithmModule = {
         stats: { pops: 1 },
       };
       if (stale) {
-        yield { line: 'stale', events: [] };
         continue;
       }
       yield { line: 'settle', events: [{ t: 'node', id: u, state: 'settled' }], stats: { settled: 1 } };

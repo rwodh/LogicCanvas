@@ -24,6 +24,16 @@
 
       <aside class="sidebar">
         <section>
+          <h2>Algorithm</h2>
+          <label class="playback-field">Algorithm <select id="algorithm"></select></label>
+          <div id="algorithm-params"></div>
+          <div class="row">
+            <button type="button" class="primary" id="run">Run</button>
+            <button type="button" id="back-to-edit" hidden>Back to edit</button>
+          </div>
+          <ul id="run-problems" class="run-problems" role="status" hidden></ul>
+        </section>
+        <section id="editor-tools">
           <h2>Tools</h2>
           <div id="tools" class="tools">
             <button type="button" data-tool="select"><span class="key">1</span> Select / Move</button>
@@ -32,7 +42,7 @@
             <button type="button" data-tool="delete"><span class="key">4</span> Delete</button>
           </div>
         </section>
-        <section>
+        <section id="editor-properties">
           <h2>Selected</h2>
           <p id="props-empty" class="muted">Nothing selected.</p>
           <div id="props-node" hidden>
@@ -48,15 +58,38 @@
             <label class="field">Weight <input type="text" id="edge-weight" inputmode="decimal" autocomplete="off" /></label>
           </div>
         </section>
-        <section class="help muted">
+        <section class="help muted" id="editor-help">
           <p>Wheel: zoom. Drag empty space (or Space + drag, or middle button): pan.</p>
           <p>Delete / Backspace removes the selection. Esc cancels.</p>
+        </section>
+        <section>
+          <h2>Pseudocode</h2>
+          <ol id="pseudocode" class="pseudocode"></ol>
+        </section>
+        <section>
+          <h2>Stats</h2>
+          <dl id="trace-stats" class="trace-stats"></dl>
+          <p id="trace-result" hidden></p>
+          <p id="trace-notice" class="run-problems" hidden></p>
         </section>
       </aside>
 
       <main class="stage">
         <canvas id="canvas" tabindex="0" aria-label="Graph editor canvas"></canvas>
       </main>
+
+      <section class="playback-bar" aria-label="Playback controls">
+        <div class="row">
+          <button type="button" id="play-reset" disabled>Reset</button>
+          <button type="button" id="play-prev" disabled>Step back</button>
+          <button type="button" id="play-toggle" disabled>Play</button>
+          <button type="button" id="play-next" disabled>Step forward</button>
+          <label class="field">Speed <select id="play-speed"></select></label>
+        </div>
+        <label class="seek-field">Step <input type="range" id="play-seek" min="-1" max="-1" value="-1" disabled />
+          <output id="play-position" for="play-seek">0 / 0</output>
+        </label>
+      </section>
 
       <footer class="status">
         <span id="status-text"></span>

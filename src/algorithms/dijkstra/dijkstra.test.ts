@@ -188,6 +188,7 @@ describe('Dijkstra', () => {
     expect(toX.steps.flatMap((step) => step.events)).toContainEqual({
       t: 'pop', seq: 1, item: { kind: 'node', id: 'b' }, key: 10, stale: true,
     });
+    expect(toX.steps.some((step) => step.line === 'stale')).toBe(false);
     const backwards = record(dijkstra, view, { source: 'd', target: 'a' }, { seed: 1 });
     expect(backwards.result.path).toBeUndefined();
     for (const trace of [toD, toX, backwards]) expectReplay(graph, trace);

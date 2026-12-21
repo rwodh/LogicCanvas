@@ -1,3 +1,5 @@
+import type { EdgeVisual, NodeVisual } from '../core/engine/types';
+
 /**
  * Colours for the canvas. Colour is never the only cue: selection uses a ring / thicker stroke,
  * start and end use lettered badges of different shapes, a pending edge uses a dashed line.
@@ -53,3 +55,33 @@ export const darkTheme: Theme = {
 };
 
 export const themeFor = (dark: boolean): Theme => (dark ? darkTheme : lightTheme);
+
+interface StrokeStyle { color: string; width: number; dash: number[] }
+interface NodeStyle extends StrokeStyle { fill: string; ring?: boolean }
+
+export function visualStyles(dark: boolean): {
+  nodes: Record<NodeVisual, NodeStyle>;
+  edges: Record<EdgeVisual, StrokeStyle>;
+  path: string;
+} {
+  const th = themeFor(dark);
+  const blue = dark ? '#69aeff' : '#1764c0';
+  const amber = dark ? '#ffc56b' : '#9a5800';
+  const green = dark ? '#63d998' : '#16804a';
+  const red = dark ? '#ff938b' : '#ad342e';
+  const edge = (color: string, width = 2, dash: number[] = []): StrokeStyle => ({ color, width, dash });
+  const node = (color: string, width: number, dash: number[], ring = false): NodeStyle =>
+    ({ color, fill: th.node, width, dash, ring });
+  return {
+    nodes: {
+      idle: node(th.nodeStroke, 2, []), frontier: node(blue, 2, [4, 3]),
+      current: node(amber, 3, [3, 2], true), visited: node(blue, 3, []), settled: node(green, 3, [], true),
+    },
+    edges: {
+      idle: edge(th.edge), considering: edge(amber, 4, [5, 3]), relaxed: edge(blue, 3, [4, 3]),
+      tree: edge(blue, 3), rejected: edge(red, 2, [2, 4]), path: edge(green, 5),
+      tour: edge(green, 4, [8, 3]), candidate: edge(amber, 3, [2, 3]),
+    },
+    path: green,
+  };
+}

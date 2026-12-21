@@ -29,7 +29,8 @@ function isTypingTarget(t: EventTarget | null): boolean {
 }
 
 /** Wires mouse, wheel and keyboard to the editor actions. Returns a function that removes them. */
-export function attachEditorInput(canvas: HTMLCanvasElement, store: Store<EditorState>): () => void {
+export function attachEditorInput(canvas: HTMLCanvasElement, store: Store<EditorState>,
+  canEdit: () => boolean = () => true): () => void {
   let drag: Drag | null = null;
   let spaceDown = false;
 
@@ -47,7 +48,7 @@ export function attachEditorInput(canvas: HTMLCanvasElement, store: Store<Editor
     canvas.focus();
     canvas.setPointerCapture(e.pointerId);
 
-    if (wantsPan) {
+    if (wantsPan || !canEdit()) {
       drag = { kind: 'pan', lastX: p.x, lastY: p.y };
       return;
     }
@@ -128,6 +129,7 @@ export function attachEditorInput(canvas: HTMLCanvasElement, store: Store<Editor
       e.preventDefault();
       return;
     }
+    if (!canEdit()) return;
     if (e.key >= '1' && e.key <= '4') {
       const tool = TOOLS[Number(e.key) - 1];
       if (tool) setTool(store, tool);

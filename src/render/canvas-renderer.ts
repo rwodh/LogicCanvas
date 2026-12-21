@@ -1,6 +1,7 @@
 import type { EdgeId, Graph, NodeId, Vec2 } from '../core/graph';
+import type { VisualState } from '../core/engine/types';
 import { LOOP_RADIUS, NODE_RADIUS, computeEdgeShapes, formatWeight } from './edge-geometry';
-import { themeFor, type Theme } from './theme';
+import { themeFor, visualStyles, type Theme } from './theme';
 import { worldToScreen, type Viewport } from './viewport';
 
 export type Selection = { kind: 'node'; id: NodeId } | { kind: 'edge'; id: EdgeId } | null;
@@ -14,6 +15,7 @@ export interface RenderInput {
   edgeFrom: NodeId | null;
   /** Pointer position in CSS pixels on the canvas, for the rubber-band line. */
   cursor: Vec2 | null;
+  visual?: Readonly<VisualState> | null;
 }
 
 const LABEL_MIN_ZOOM = 0.4;
@@ -92,12 +94,15 @@ export class CanvasRenderer {
   private draw(): void {
     const { ctx } = this;
     const th = themeFor(this.dark);
+    const styles = visualStyles(this.dark);
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.fillStyle = th.bg;
     ctx.fillRect(0, 0, this.cssW, this.cssH);
     const inp = this.input;
     if (!inp) return;
-    const { graph, viewport: vp, selection } = inp;
+    const { graph, viewport: vp, selection, visual } = inp;
+    const pathEdges = new Set(visual?.path?.edges ?? []);
+    const pathNodes = new Set(visual?.path?.nodes ?? []);
 
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
@@ -112,9 +117,11 @@ export class CanvasRenderer {
       const s = shapes.get(e.id);
       if (!s) continue;
       const selected = e.id === selectedEdge;
-      ctx.strokeStyle = selected ? th.accent : th.edge;
+      const style = styles.edges[pathEdges.has(e.id) ? 'path' : visual?.edges[e.id] ?? 'idle'];
+      ctx.strokeStyle = selected ? th.accent : style.color;
       ctx.fillStyle = ctx.strokeStyle;
-      ctx.lineWidth = selected ? 4 : 2;
+      ctx.lineWidth = selected ? 4 : style.width;
+      ctx.setLineDash(style.dash);
       ctx.beginPath();
       if (s.kind === 'line') {
         ctx.moveTo(s.from.x, s.from.y);
@@ -125,6 +132,7 @@ export class CanvasRenderer {
         ctx.arc(s.center.x, s.center.y, s.radius, 0, Math.PI * 2);
         ctx.stroke();
       }
+      ctx.setLineDash([]);
     }
 
     // Weight chips above all edges.
@@ -165,13 +173,25 @@ export class CanvasRenderer {
     const showLabels = vp.zoom >= LABEL_MIN_ZOOM;
     for (const n of graph.nodes) {
       const p = worldToScreen(vp, n.pos);
+      const nodeVisual = visual?.nodes[n.id];
+      const style = styles.nodes[nodeVisual?.state ?? 'idle'];
       ctx.beginPath();
       ctx.arc(p.x, p.y, NODE_RADIUS, 0, Math.PI * 2);
-      ctx.fillStyle = th.node;
+      ctx.fillStyle = style.fill;
       ctx.fill();
-      ctx.strokeStyle = th.nodeStroke;
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = style.color;
+      ctx.lineWidth = style.width;
+      ctx.setLineDash(style.dash);
       ctx.stroke();
+      ctx.setLineDash([]);
+
+      if (style.ring || pathNodes.has(n.id)) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, NODE_RADIUS + 4, 0, Math.PI * 2);
+        ctx.strokeStyle = pathNodes.has(n.id) ? styles.path : style.color;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
 
       if (selection?.kind === 'node' && selection.id === n.id) {
         ctx.beginPath();
@@ -190,6 +210,7 @@ export class CanvasRenderer {
         ctx.setLineDash([]);
       }
       if (showLabels) this.nodeLabel(th, p, n.label === '' ? n.id : n.label);
+      if (showLabels && nodeVisual?.label !== undefined) this.nodeLabel(th, p, nodeVisual.label, 17);
       if (graph.start === n.id) this.badge(th, p.x + NODE_RADIUS * 0.7, p.y - NODE_RADIUS - 6, 'S', 'square');
       if (graph.end === n.id) this.badge(th, p.x - NODE_RADIUS * 0.7, p.y - NODE_RADIUS - 6, 'E', 'circle');
     }
@@ -232,7 +253,7 @@ export class CanvasRenderer {
     ctx.fill();
   }
 
-  private nodeLabel(th: Theme, p: Vec2, text: string): void {
+  private nodeLabel(th: Theme, p: Vec2, text: string, offset = 0): void {
     const { ctx } = this;
     const shown = text.length > 24 ? `${text.slice(0, 23)}…` : text;
     ctx.font = `13px ${th.font}`;
@@ -240,9 +261,9 @@ export class CanvasRenderer {
     ctx.textBaseline = 'top';
     ctx.lineWidth = 3;
     ctx.strokeStyle = th.bg;
-    ctx.strokeText(shown, p.x, p.y + NODE_RADIUS + 3);
+    ctx.strokeText(shown, p.x, p.y + NODE_RADIUS + 3 + offset);
     ctx.fillStyle = th.text;
-    ctx.fillText(shown, p.x, p.y + NODE_RADIUS + 3);
+    ctx.fillText(shown, p.x, p.y + NODE_RADIUS + 3 + offset);
   }
 
   private badge(th: Theme, x: number, y: number, letter: string, shape: 'square' | 'circle'): void {
