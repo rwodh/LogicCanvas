@@ -504,6 +504,11 @@ export interface AlgoResult {
   negativeCycle?: { nodes: NodeId[]; edges: EdgeId[] };
 }
 
+export interface Keyframe {
+  index: number;
+  state: VisualState;
+}
+
 export interface Trace {
   algorithmId: string;
   params: Record<string, unknown>;
@@ -514,6 +519,7 @@ export interface Trace {
   truncated: boolean;           // totalSteps > steps.length
   result: AlgoResult;
   meta: Record<string, string | number>;   // e.g. { tspInstance: 'metric-closure' }, { astarScale: 1 }
+  keyframes: Keyframe[];
 }
 
 /* ---------- Visual state, reducer, player ---------- */
@@ -543,6 +549,9 @@ export declare function record(
   m: AlgorithmModule, g: GraphView, params: Record<string, unknown>,
   opts: { seed: number; maxSteps?: number; maxIterations?: number },
 ): Trace;
+
+/** Return an independent state after applying steps 0 through index, inclusive. */
+export declare function stateAt(trace: Trace, index: number): VisualState;
 
 export interface Player {
   readonly trace: Trace;
