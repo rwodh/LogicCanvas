@@ -1,6 +1,6 @@
 # LogicCanvas
 
-**Animated algorithms, graphs, trees and arrays**
+> Animated Algorithms, Data Structures, Graphs, Trees and Arrays
 
 ![LogicCanvas demo](docs/media/demo.gif)
 
