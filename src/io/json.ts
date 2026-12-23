@@ -263,7 +263,7 @@ function validate(c: Collector, input: unknown): Graph | undefined {
     return undefined;
   }
   if (input.format !== FORMAT) {
-    c.error('format', `"format" must be "${FORMAT}" (got ${describe(input.format)}). Is this a Map Navigator graph file?`);
+    c.error('format', `"format" must be "${FORMAT}" (got ${describe(input.format)}). Is this a LogicCanvas graph file?`);
     return undefined;
   }
   const version = input.version;

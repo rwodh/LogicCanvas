@@ -111,6 +111,7 @@ describe('validator rejects bad input with useful messages', () => {
     expect(r.graph).toBeUndefined();
     expect(errs[0]?.path).toBe('format');
     expect(errs[0]?.message).toContain('map-navigator-graph');
+    expect(errs[0]?.message).toContain('LogicCanvas graph file');
   });
 
   it('unknown / invalid version', () => {

@@ -1,4 +1,4 @@
-# Map Navigator handoff
+# LogicCanvas handoff
 
 ## Architecture
 

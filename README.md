@@ -1,7 +1,12 @@
-# Map Navigator
+# LogicCanvas
 
-Map Navigator is a static TypeScript web app for drawing graphs and watching graph algorithms
-step by step. It runs in the browser without a backend.
+**Animated algorithms, graphs, trees and arrays**
+
+![LogicCanvas demo](docs/media/demo.gif)
+
+LogicCanvas is a static TypeScript web app for drawing graphs and watching graph algorithms
+step by step. It runs in the browser without a backend. **Only graph algorithms work today:** BFS,
+DFS and Dijkstra. Tree and array algorithms are planned.
 
 ## Features
 
@@ -44,8 +49,6 @@ The production build is written to `dist/`. No live deployment is linked here.
    nodes are placed on a circle. Mismatched names produce a warning before import.
 
 Graphs are kept in the current page until saved. Reloading the page clears the current graph.
-
-![Map Navigator demo](docs/media/demo.gif)
 
 ## Planned
 

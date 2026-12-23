@@ -1,4 +1,4 @@
-# Map Navigator v2 — Design
+# LogicCanvas — Design
 
 Status: M5 release preparation. The editor, algorithms, playback and v1 import are implemented. Licence: MIT.
 
@@ -6,10 +6,11 @@ Status: M5 release preparation. The editor, algorithms, playback and v1 import a
 
 ## 1. Purpose, scope, glossary
 
-Map Navigator v2 is a static web app (TypeScript + Vite, deployed to Cloudflare Pages, no backend)
-that lets a user build or load a graph and **watch graph algorithms run step by step**, with the
-current pseudocode line highlighted and live statistics. It rebuilds v1, a C++/SFML Dijkstra
-navigator, and grows it into a teaching tool for shortest paths, traversal, MST and TSP.
+LogicCanvas is a static web app (TypeScript + Vite, deployed to Cloudflare Pages, no backend) that
+lets a user build or load a graph and **watch graph algorithms run step by step**, with the current
+pseudocode line highlighted and live statistics. Only graph algorithms work today: BFS, DFS and
+Dijkstra. It rebuilds v1, a C++/SFML Dijkstra navigator, and is planned to grow into a teaching tool
+for shortest paths, traversal, MST and TSP.
 
 Sources of graphs, in the order they arrive: drawing in the editor (M2), v1 `.map`/`.nodes` import
 (M3), a map image as background with scale calibration (M8), OpenStreetMap roads (M9).
@@ -795,7 +796,7 @@ Main screen (editor and algorithm view are the same screen; running an algorithm
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────────────────┐
-│ Map Navigator  [New][Open][Import v1][Save]  graph: campus  (•)undirected ( )directed    │
+│ LogicCanvas    [New][Open][Import v1][Save]  graph: campus  (•)undirected ( )directed    │
 ├──────────────┬───────────────────────────────────────────────────────┬───────────────────┤
 │ TOOLS        │                                                       │ ALGORITHM         │
 │ [↖] Select   │              (Admin)───3───(Canteen)───4──(Hostel)    │ [Dijkstra      ▾] │
