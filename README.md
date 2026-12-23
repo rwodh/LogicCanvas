@@ -1,6 +1,6 @@
 # LogicCanvas
 
-> Animated Algorithms, Data Structures, Graphs, Trees, Arrays, and more.
+> Animated Algorithms, Data Structures, Graphs, Trees, Arrays, and more! ^_^
 
 ![LogicCanvas demo](docs/media/demo.gif)
 
