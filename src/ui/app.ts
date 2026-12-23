@@ -1,5 +1,7 @@
 import { serializeGraph, parseGraph, type JsonProblem } from '../io/json';
 import { safeFileName } from '../io/file-name';
+import { importV1 } from '../io/v1-import';
+import type { Graph } from '../core/graph';
 import { CanvasRenderer } from '../render/canvas-renderer';
 import { fitToGraph } from '../render/viewport';
 import { changeDirected, newGraph, renameGraph, replaceGraph, setTool } from './editor/actions';
@@ -10,6 +12,7 @@ import { byId } from './panels/dom';
 import { mountPlayback } from './panels/playback';
 import { mountProperties } from './panels/properties';
 import { TOOLS, createEditorStore, type EditorState, type Tool } from './state';
+import { selectV1Files } from './v1-file-selection';
 
 const HINTS: Record<Tool, string> = {
   select: 'Select / Move: click to select, drag a node to move it, drag empty space to pan.',
@@ -26,6 +29,53 @@ const CURSORS: Record<Tool, string> = {
 
 const formatProblem = (p: JsonProblem): string =>
   `${p.level === 'error' ? 'Error' : 'Warning'} at ${p.path === '' ? '(whole file)' : p.path}: ${p.message}`;
+
+type V1InputFile = Pick<File, 'name' | 'text'>;
+
+interface V1ImportActions {
+  report(title: string, lines: string[], items?: string[]): Promise<void>;
+  confirm(fileName: string, messages: string[]): Promise<boolean>;
+  load(graph: Graph, fileName: string): void;
+}
+
+/** Only load after selection, reading, parsing and any confirmation have succeeded. */
+export async function importSelectedV1(files: readonly V1InputFile[], actions: V1ImportActions): Promise<void> {
+  if (files.length === 0) return; // A cancelled picker leaves the app untouched.
+  const selection = selectV1Files(files);
+  if (!selection.ok) {
+    await actions.report('Could not import v1 files', ['Nothing was loaded.'], selection.errors);
+    return;
+  }
+  const { map, nodes } = selection;
+  let mapText: string;
+  let nodesText: string | undefined;
+  let reading = map.name;
+  try {
+    mapText = await map.text();
+    if (nodes) {
+      reading = nodes.name;
+      nodesText = await nodes.text();
+    }
+  } catch (error) {
+    await actions.report(`Could not read ${reading}`, [error instanceof Error ? error.message : String(error)]);
+    return;
+  }
+  const result = importV1(mapText, nodesText, map.name.slice(0, -4) || 'Untitled');
+  const messages = [
+    ...selection.warnings.map((warning) => `Warning: ${warning}`),
+    ...result.problems.map((problem) => {
+      const file = problem.file === 'map' ? map.name : nodes?.name ?? '.nodes (not selected)';
+      const level = problem.level[0]!.toUpperCase() + problem.level.slice(1);
+      return `${level} at ${file}, line ${problem.line}: ${problem.message}`;
+    }),
+  ];
+  if (!result.graph) {
+    await actions.report('Could not import v1 files', ['Nothing was loaded.'], messages);
+    return;
+  }
+  if (!(await actions.confirm(map.name, messages))) return;
+  actions.load(result.graph, map.name);
+}
 
 export function startApp(): void {
   const store = createEditorStore();
@@ -158,6 +208,32 @@ export function startApp(): void {
     playback.exit();
     replaceGraph(store, graph, `Opened ${file.name}`);
     fitView();
+  });
+
+  const v1Input = byId<HTMLInputElement>('v1-file-input');
+  byId('btn-import-v1').addEventListener('click', () => v1Input.click());
+  v1Input.addEventListener('change', () => {
+    const files = Array.from(v1Input.files ?? []);
+    v1Input.value = ''; // permits selecting the same files again
+    void importSelectedV1(files, {
+      report: async (title, lines, items) => {
+        await showDialog({ title, lines, ...(items ? { items } : {}),
+          buttons: [{ label: 'OK', value: 'ok', primary: true }] });
+      },
+      confirm: async (fileName, messages) => {
+        const hasNodes = store.getState().graph.nodes.length > 0;
+        if (!hasNodes && messages.length === 0) return true;
+        const lines: string[] = [];
+        if (messages.length > 0) lines.push('The import includes these messages:');
+        if (hasNodes) lines.push('The current graph has unsaved changes that will be lost. Use Save first if you want to keep it.');
+        return confirmDialog(`Import ${fileName}?`, lines, 'Import', messages);
+      },
+      load: (graph, fileName) => {
+        playback.exit();
+        replaceGraph(store, graph, `Imported ${fileName}`);
+        fitView();
+      },
+    });
   });
 
   const dirChange = async (wantDirected: boolean): Promise<void> => {

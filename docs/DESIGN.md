@@ -1,7 +1,6 @@
 # Map Navigator v2 — Design
 
-Status: Milestone 1 design, approved. Implementation in progress: M2a (scaffold, graph model, JSON)
-is done; the editor and renderer (M2b) come next. Licence for the project: MIT.
+Status: M5 release preparation. The editor, algorithms, playback and v1 import are implemented. Licence: MIT.
 
 ---
 
