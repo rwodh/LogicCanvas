@@ -1,6 +1,7 @@
 # LogicCanvas — Design
 
-Status: M5 release preparation. The editor, algorithms, playback and v1 import are implemented. Licence: MIT.
+Status: M5.1 awaiting manual testing. The editor, algorithms, playback, frontier and log panels,
+instrumented timing, and v1 import are implemented. Licence: MIT.
 
 ---
 
@@ -609,7 +610,8 @@ a `never` check, so the compiler points to every place that must handle it.
   `matrixUpdates`, `finds`, `unions`, `toursEvaluated`, `accepted`, `rejected`.
 - **Timing**: `measure()` runs the generator with recording off (steps discarded), takes the median
   of 5 runs, and labels it "instrumented time". It includes step creation, so it is useful for
-  comparing algorithms in this app, not as a benchmark of the algorithm itself.
+  comparing algorithms in this app, not as a benchmark of the algorithm itself. Durations below
+  0.1 ms display as `< 0.1 ms`; a timing failure does not block playback.
 - TSP runs show which instance was used (`trace.meta.tspInstance` = `euclidean` or
   `metric-closure`, decision log #5). A* shows `astarScale`.
 
@@ -633,10 +635,14 @@ The same graph, module, params and seed always produce an identical trace.
 ### 5.7 Stepping backwards and seeking
 
 - `apply()` mutates the state in place for speed. The player keeps **keyframes**: deep copies
-  (`structuredClone`) of `VisualState` at regular step indices.
+  (`structuredClone`) of `VisualState` at regular step indices. Accumulated `log` history is omitted
+  from keyframes so snapshots do not copy an ever-growing list.
 - `seek(i)`: restore the nearest keyframe at or before `i`, then apply steps forward up to `i`.
   `prev()` is `seek(index − 1)`. No inverse events are needed, and modules never have to describe
-  how to undo anything.
+  how to undo anything. Backward and non-adjacent seeks rebuild reducer log history from message
+  events and step notes through the restored index. Sequential forward playback applies one step to
+  the current state, so it does not rebuild the log from step 0 on each step. Algorithm modules put
+  plain-English notes on meaningful steps; the reducer collects only those notes and message events.
 - Keyframe interval `K = max(64, ceil(steps × estimatedStateSize / budget))`, with a budget of about
   64 MB. Small runs get a keyframe every 64 steps; Floyd-Warshall on 40 nodes gets fewer. Seeking
   never applies more than `K` steps.

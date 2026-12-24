@@ -55,4 +55,21 @@ describe('TracePlayer', () => {
     player.toEnd();
     expect(player.index).toBe(-1);
   });
+
+  it('shows only log lines through the current step after seeking backward', () => {
+    const trace = record(bfs, createGraphView(graph), { source: '0', target: '29' }, { seed: 1 });
+    const loggedSteps = trace.steps.flatMap((step, index) => step.note === undefined ? [] : [index]);
+    const selected = loggedSteps[15]!;
+    const player = new TracePlayer(trace);
+    player.toEnd();
+    player.seek(selected);
+    const visible = player.state().log.slice(-5);
+    expect(visible.length).toBeLessThanOrEqual(5);
+    expect(visible.at(-1)?.index).toBe(selected);
+    expect(player.state().log).toEqual(trace.steps.slice(0, selected + 1).flatMap((step, index) =>
+      step.note === undefined ? [] : [{ index, level: 'info', text: step.note }]));
+    player.prev();
+    expect(player.state().log).toEqual(trace.steps.slice(0, player.index + 1).flatMap((step, index) =>
+      step.note === undefined ? [] : [{ index, level: 'info', text: step.note }]));
+  });
 });

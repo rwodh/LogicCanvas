@@ -57,6 +57,8 @@ Use `src/algorithms/dijkstra/index.ts` as the example.
   source. See the `finish` step in BFS and `seed` / `discover` in DFS.
 - BFS and DFS traverse the reachable component even when a target is supplied. They build the
   requested path after traversal. Dijkstra stops when it settles the target.
+- Frontier and log panels currently have BFS, DFS and Dijkstra modules to display; later algorithm
+  families remain planned.
 
 ## Design and implementation differences
 
@@ -68,10 +70,6 @@ The code is authoritative for the current release. These differences remain open
 - DESIGN §9.1 says IDs are never reused within a session. `src/core/graph/ids.ts` derives IDs
   from the current graph. Deleting the highest numeric ID allows it to be reused. The graph-ops
   tests cover this behaviour.
-- DESIGN §3 and §5.5 describe `measure.ts` and instrumented timing. The file and timing UI are
-  absent.
-- DESIGN §5.3 and §8 describe frontier and log panels. Modules declare them and the reducer stores
-  frontier and log state, but the current UI has no panels to display them.
 - DESIGN §5.6 describes a seed control. Playback uses the fixed seed above. DESIGN §5.2 and
   §5.5 describe algorithm metadata such as A* scale and TSP instance information. The recorder
   currently returns an empty metadata object.

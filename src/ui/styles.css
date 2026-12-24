@@ -32,8 +32,8 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
 #app {
   display: grid;
   grid-template-columns: 240px 1fr;
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
-  grid-template-areas: 'top top' 'side stage' 'side playback' 'status status';
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  grid-template-areas: 'top top' 'side stage' 'side playback' 'side panels' 'status status';
   height: 100vh;
 }
 .topbar {
@@ -117,6 +117,34 @@ button.primary, .tools button[aria-pressed='true'] {
   border-top: 1px solid var(--border);
   background: var(--panel);
 }
+.trace-panels {
+  grid-area: panels;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+  min-width: 0;
+  height: min(200px, 24vh);
+  max-height: min(200px, 24vh);
+  overflow-y: auto;
+  align-content: start;
+}
+.trace-panel {
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.trace-panel h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 4px; }
+.panel-limit { margin: 0 0 4px; color: var(--muted); font-size: 11px; }
+.trace-list { max-height: 6rem; overflow: auto; overscroll-behavior: contain; margin: 0; padding: 0 4px 0 24px; }
+.trace-list li { padding: 3px 4px; overflow-wrap: anywhere; }
+.trace-list li[aria-current='step'] { background: var(--bg); border-left: 3px solid var(--accent); font-weight: 650; }
+.trace-list .outdated, .trace-list .warn { color: var(--danger); }
+.log-list { max-height: 12rem; list-style: none; padding-left: 0; }
 .seek-field { display: flex; align-items: center; gap: 8px; }
 .seek-field input { flex: 1; min-width: 30px; accent-color: var(--accent); }
 .seek-field output { font-variant-numeric: tabular-nums; }
@@ -147,3 +175,18 @@ ul.run-problems { padding-left: 18px; }
 .dialog-items { max-height: 40vh; overflow: auto; margin: 8px 0; padding-left: 18px; font-size: 13px; }
 .dialog-items li { margin: 3px 0; overflow-wrap: anywhere; }
 .dialog-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+
+@media (max-width: 760px) {
+  .trace-panels { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 600px) {
+  #app { grid-template-columns: minmax(126px, 36vw) minmax(0, 1fr); }
+  .sidebar { padding: 8px; }
+  .trace-panels {
+    height: min(180px, 22vh);
+    max-height: min(180px, 22vh);
+  }
+  .trace-list { max-height: 4rem; }
+  .playback-bar { padding: 8px; }
+}

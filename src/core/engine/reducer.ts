@@ -28,6 +28,14 @@ export function initialState(g: GraphView, m: AlgorithmModule): VisualState {
   };
 }
 
+/** Collect only notes and message events from one step, preserving their event order. */
+export function appendStepLog(s: VisualState, step: Step, index: number): void {
+  for (const event of step.events) {
+    if (event.t === 'message') s.log.push({ index, level: event.level, text: event.text });
+  }
+  if (step.note !== undefined) s.log.push({ index, level: 'info', text: step.note });
+}
+
 function node(s: VisualState, id: string): VisualState['nodes'][string] {
   const found = Object.hasOwn(s.nodes, id) ? s.nodes[id] : undefined;
   if (!found) throw new Error('Unknown visual node "' + id + '".');
@@ -154,7 +162,6 @@ function applyEvent(s: VisualState, event: VizEvent): void {
       s.stats[event.key] = event.value;
       break;
     case 'message':
-      s.log.push({ index: s.index, level: event.level, text: event.text });
       break;
     // These describe operations whose visible changes are carried by other events.
     case 'relax':
@@ -174,9 +181,9 @@ export function apply(s: VisualState, step: Step, index: number): void {
   s.index = index;
   s.line = step.line;
   for (const event of step.events) applyEvent(s, event);
+  appendStepLog(s, step, index);
   for (const [key, delta] of Object.entries(step.stats ?? {})) {
     s.stats[key] = (s.stats[key] ?? 0) + delta;
   }
   s.stats.steps = index + 1;
-  if (step.note !== undefined) s.log.push({ index, level: 'info', text: step.note });
 }

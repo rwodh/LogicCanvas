@@ -25,6 +25,12 @@ describe('run preparation', () => {
     expect(runAlgorithm(broken, graph, {}).problems).toEqual(['Recorder failed']);
   });
 
+  it('keeps a valid trace when the instrumented clock fails', () => {
+    const outcome = runAlgorithm(bfs, graph, {}, () => { throw new Error('Clock unavailable'); });
+    expect(outcome.trace?.steps.length).toBeGreaterThan(0);
+    expect(outcome.instrumentedMs).toBeNull();
+  });
+
   it('invalidates changes to graph content, including markers and positions', () => {
     const trace = runAlgorithm(bfs, graph, {}).trace!;
     expect(traceMatchesGraph(trace, { ...graph })).toBe(true);

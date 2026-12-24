@@ -40,89 +40,89 @@ const homeGolden: Step[] = [
   { line: 'init', events: [
     { t: 'node-label', id: 'a', text: '∞' }, { t: 'node-label', id: 'b', text: '∞' },
     { t: 'node-label', id: 'c', text: '∞' }, { t: 'node-label', id: 'd', text: '∞' },
-  ] },
+  ], note: 'Set every node distance to infinity.' },
   { line: 'seed', events: [
     { t: 'node-label', id: 'a', text: '0' },
     { t: 'push', seq: 0, item: { kind: 'node', id: 'a' }, key: 0 },
     { t: 'node', id: 'a', state: 'frontier' },
-  ], stats: { pushes: 1 } },
+  ], stats: { pushes: 1 }, note: 'Set the distance of a to 0 and add it to the priority queue with key 0.' },
   { line: 'pop', events: [
     { t: 'pop', seq: 0, item: { kind: 'node', id: 'a' }, key: 0 },
     { t: 'node', id: 'a', state: 'current' },
-  ], stats: { pops: 1 } },
-  { line: 'settle', events: [{ t: 'node', id: 'a', state: 'settled' }], stats: { settled: 1 } },
+  ], stats: { pops: 1 }, note: 'Remove a with key 0 from the priority queue.' },
+  { line: 'settle', events: [{ t: 'node', id: 'a', state: 'settled' }], stats: { settled: 1 }, note: 'Settle a at distance 0.' },
   { line: 'for-edge', events: [{ t: 'edge', id: 'e1', state: 'considering' }] },
   { line: 'relax-test', events: [
     { t: 'relax', edge: 'e1', from: 'a', to: 'b', oldDist: Infinity, candidate: 1, improved: true },
-  ], stats: { edgeChecks: 1 } },
+  ], stats: { edgeChecks: 1 }, note: 'Relax a → b: 0 + 1 = 1 < ∞, so distance = 1.' },
   { line: 'relax-update', events: [
     { t: 'node-label', id: 'b', text: '1' }, { t: 'parent', node: 'b', parent: 'a', via: 'e1' },
     { t: 'edge', id: 'e1', state: 'tree' },
-  ], stats: { relaxations: 1 } },
+  ], stats: { relaxations: 1 }, note: 'Set the distance of b to 1 and record a as its predecessor.' },
   { line: 'push', events: [
     { t: 'push', seq: 1, item: { kind: 'node', id: 'b' }, key: 1 },
     { t: 'node', id: 'b', state: 'frontier' },
-  ], stats: { pushes: 1 } },
+  ], stats: { pushes: 1 }, note: 'Add b to the priority queue with key 1.' },
   { line: 'for-edge', events: [{ t: 'edge', id: 'e4', state: 'considering' }] },
   { line: 'relax-test', events: [
     { t: 'relax', edge: 'e4', from: 'a', to: 'd', oldDist: Infinity, candidate: 4, improved: true },
-  ], stats: { edgeChecks: 1 } },
+  ], stats: { edgeChecks: 1 }, note: 'Relax a → d: 0 + 4 = 4 < ∞, so distance = 4.' },
   { line: 'relax-update', events: [
     { t: 'node-label', id: 'd', text: '4' }, { t: 'parent', node: 'd', parent: 'a', via: 'e4' },
     { t: 'edge', id: 'e4', state: 'tree' },
-  ], stats: { relaxations: 1 } },
+  ], stats: { relaxations: 1 }, note: 'Set the distance of d to 4 and record a as its predecessor.' },
   { line: 'push', events: [
     { t: 'push', seq: 2, item: { kind: 'node', id: 'd' }, key: 4 },
     { t: 'node', id: 'd', state: 'frontier' },
-  ], stats: { pushes: 1 } },
+  ], stats: { pushes: 1 }, note: 'Add d to the priority queue with key 4.' },
   { line: 'for-edge', events: [{ t: 'edge', id: 'e6', state: 'considering' }] },
   { line: 'relax-test', events: [
     { t: 'relax', edge: 'e6', from: 'a', to: 'c', oldDist: Infinity, candidate: 5, improved: true },
-  ], stats: { edgeChecks: 1 } },
+  ], stats: { edgeChecks: 1 }, note: 'Relax a → c: 0 + 5 = 5 < ∞, so distance = 5.' },
   { line: 'relax-update', events: [
     { t: 'node-label', id: 'c', text: '5' }, { t: 'parent', node: 'c', parent: 'a', via: 'e6' },
     { t: 'edge', id: 'e6', state: 'tree' },
-  ], stats: { relaxations: 1 } },
+  ], stats: { relaxations: 1 }, note: 'Set the distance of c to 5 and record a as its predecessor.' },
   { line: 'push', events: [
     { t: 'push', seq: 3, item: { kind: 'node', id: 'c' }, key: 5 },
     { t: 'node', id: 'c', state: 'frontier' },
-  ], stats: { pushes: 1 } },
+  ], stats: { pushes: 1 }, note: 'Add c to the priority queue with key 5.' },
   { line: 'pop', events: [
     { t: 'pop', seq: 1, item: { kind: 'node', id: 'b' }, key: 1 },
     { t: 'node', id: 'b', state: 'current' },
-  ], stats: { pops: 1 } },
-  { line: 'settle', events: [{ t: 'node', id: 'b', state: 'settled' }], stats: { settled: 1 } },
+  ], stats: { pops: 1 }, note: 'Remove b with key 1 from the priority queue.' },
+  { line: 'settle', events: [{ t: 'node', id: 'b', state: 'settled' }], stats: { settled: 1 }, note: 'Settle b at distance 1.' },
   { line: 'for-edge', events: [{ t: 'edge', id: 'e1', state: 'considering' }] },
   { line: 'relax-test', events: [
     { t: 'relax', edge: 'e1', from: 'b', to: 'a', oldDist: 0, candidate: 2, improved: false },
     { t: 'edge', id: 'e1', state: 'tree' },
-  ], stats: { edgeChecks: 1 } },
+  ], stats: { edgeChecks: 1 }, note: 'Relax b → a: 1 + 1 = 2 ≥ 0, so distance stays 0.' },
   { line: 'for-edge', events: [{ t: 'edge', id: 'e2', state: 'considering' }] },
   { line: 'relax-test', events: [
     { t: 'relax', edge: 'e2', from: 'b', to: 'c', oldDist: 5, candidate: 4, improved: true },
-  ], stats: { edgeChecks: 1 } },
+  ], stats: { edgeChecks: 1 }, note: 'Relax b → c: 1 + 3 = 4 < 5, so distance = 4.' },
   { line: 'relax-update', events: [
     { t: 'node-label', id: 'c', text: '4' }, { t: 'parent', node: 'c', parent: 'b', via: 'e2' },
     { t: 'edge', id: 'e6', state: 'idle' }, { t: 'edge', id: 'e2', state: 'tree' },
-  ], stats: { relaxations: 1 } },
+  ], stats: { relaxations: 1 }, note: 'Set the distance of c to 4 and record b as its predecessor.' },
   { line: 'push', events: [
     { t: 'push', seq: 4, item: { kind: 'node', id: 'c' }, key: 4 },
     { t: 'node', id: 'c', state: 'frontier' },
-  ], stats: { pushes: 1 } },
+  ], stats: { pushes: 1 }, note: 'Add c to the priority queue with key 4.' },
   { line: 'for-edge', events: [{ t: 'edge', id: 'e5', state: 'considering' }] },
   { line: 'relax-test', events: [
     { t: 'relax', edge: 'e5', from: 'b', to: 'd', oldDist: 4, candidate: 10, improved: false },
     { t: 'edge', id: 'e5', state: 'idle' },
-  ], stats: { edgeChecks: 1 } },
+  ], stats: { edgeChecks: 1 }, note: 'Relax b → d: 1 + 9 = 10 ≥ 4, so distance stays 4.' },
   { line: 'pop', events: [
     { t: 'pop', seq: 2, item: { kind: 'node', id: 'd' }, key: 4 },
     { t: 'node', id: 'd', state: 'current' },
-  ], stats: { pops: 1 } },
-  { line: 'settle', events: [{ t: 'node', id: 'd', state: 'settled' }], stats: { settled: 1 } },
+  ], stats: { pops: 1 }, note: 'Remove d with key 4 from the priority queue.' },
+  { line: 'settle', events: [{ t: 'node', id: 'd', state: 'settled' }], stats: { settled: 1 }, note: 'Settle d at distance 4.' },
   { line: 'done', events: [
     { t: 'path', nodes: ['a', 'd'], edges: ['e4'], cost: 4 },
     { t: 'edge', id: 'e4', state: 'path' },
-  ] },
+  ], note: 'The shortest path to d costs 4.' },
 ];
 
 describe('Dijkstra', () => {
@@ -201,6 +201,31 @@ describe('Dijkstra', () => {
     expect(checkRequirements(dijkstra, view, { source: 'a', target: 'd' }))
       .toContain('Edge weights must be non-negative.');
     expect(() => record(dijkstra, view, { source: 'a', target: 'd' }, { seed: 1 })).toThrow(/non-negative/);
+  });
+
+  it('formats decimal narration while retaining the unrounded distance and event', () => {
+    const graph: Graph = {
+      directed: true, coordSpace: { kind: 'canvas' }, meta: { name: 'decimals', source: 'editor' },
+      nodes: [
+        { id: 'a', label: 'A', pos: { x: 0, y: 0 } },
+        { id: 'b', label: 'B', pos: { x: 1, y: 0 } },
+        { id: 'c', label: 'C', pos: { x: 2, y: 0 } },
+      ],
+      edges: [
+        { id: 'ab', from: 'a', to: 'b', weight: 0.1 },
+        { id: 'bc', from: 'b', to: 'c', weight: 0.2 },
+      ],
+    };
+    const trace = record(dijkstra, createGraphView(graph), { source: 'a', target: 'c' }, { seed: 1 });
+    const relaxationIndex = trace.steps.findIndex((step) => step.events.some((event) =>
+      event.t === 'relax' && event.from === 'b' && event.to === 'c'));
+    const relaxation = trace.steps[relaxationIndex]!;
+    expect(relaxation.note).toBe('Relax B → C: 0.1 + 0.2 = 0.3 < ∞, so distance = 0.3.');
+    const event = relaxation.events.find((item) => item.t === 'relax');
+    expect(event?.t === 'relax' ? event.candidate : undefined).toBe(0.1 + 0.2);
+    expect(trace.result.path?.cost).toBe(0.1 + 0.2);
+    expect(trace.steps.some((step) => step.events.some((item) =>
+      item.t === 'node-label' && item.id === 'c' && item.text === String(0.1 + 0.2)))).toBe(true);
   });
 
   it('agrees with exhaustive simple paths on small seeded graphs', () => {

@@ -70,7 +70,9 @@
         </section>
         <section>
           <h2>Stats</h2>
-          <dl id="trace-stats" class="trace-stats"></dl>
+          <dl id="trace-stats" class="trace-stats">
+            <dt>Instrumented time</dt><dd id="instrumented-time">—</dd>
+          </dl>
           <p id="trace-result" hidden></p>
           <p id="trace-notice" class="run-problems" hidden></p>
         </section>
@@ -91,6 +93,19 @@
         <label class="seek-field">Step <input type="range" id="play-seek" min="-1" max="-1" value="-1" disabled />
           <output id="play-position" for="play-seek">0 / 0</output>
         </label>
+      </section>
+
+      <section id="trace-panels" class="trace-panels" aria-label="Algorithm trace details" hidden>
+        <section id="frontier-panel" class="trace-panel" aria-labelledby="frontier-title">
+          <h2 id="frontier-title">Frontier</h2>
+          <p id="frontier-limit" class="panel-limit"></p>
+          <ol id="frontier-list" class="trace-list" aria-label="Frontier items in removal order"></ol>
+        </section>
+        <section id="log-panel" class="trace-panel" aria-labelledby="log-title">
+          <h2 id="log-title">Step log</h2>
+          <p id="log-limit" class="panel-limit"></p>
+          <ol id="log-list" class="trace-list log-list" aria-label="Step log through current step"></ol>
+        </section>
       </section>
 
       <footer class="status">

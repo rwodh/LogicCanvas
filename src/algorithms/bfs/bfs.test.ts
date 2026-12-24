@@ -95,6 +95,16 @@ describe('BFS', () => {
     expect(() => record(bfs, directed, { source: 'a', target: 'missing' }, { seed: 1 })).toThrow(/target/);
   });
 
+  it('combines edge checking and skipping into one plain-English note', () => {
+    const graph = importV1(homeMap, homeNodes, 'home').graph!;
+    const trace = record(bfs, createGraphView(graph), { source: 'a' }, { seed: 1 });
+    const skipIndex = trace.steps.findIndex((step) => step.line === 'skip');
+    expect(trace.steps[skipIndex - 1]?.line).toBe('for-edge');
+    expect(trace.steps[skipIndex - 1]?.note).toBeUndefined();
+    expect(trace.steps[skipIndex]?.note).toContain('Check');
+    expect(trace.steps[skipIndex]?.note).toContain('skip it because');
+  });
+
   it('finds minimum hop counts on small seeded graphs', () => {
     const rng = createRng(41);
     for (let trial = 0; trial < 8; trial++) {

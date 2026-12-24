@@ -1,5 +1,6 @@
 import { checkRequirements, resolveParams } from '../core/engine/requirements';
 import { record } from '../core/engine/recorder';
+import { measure } from '../core/engine/measure';
 import { TracePlayer, type Player } from '../core/engine/player';
 import type { AlgorithmModule, Trace } from '../core/engine/types';
 import { createGraphView } from '../core/graph/graph-view';
@@ -17,16 +18,26 @@ export function runProblems(module: AlgorithmModule, graph: Graph, params: Recor
   return checkRequirements(module, createGraphView(graph), params);
 }
 
-export type RunOutcome = { trace: Trace; problems?: never } | { trace?: never; problems: string[] };
+export type RunOutcome =
+  | { trace: Trace; instrumentedMs: number | null; problems?: never }
+  | { trace?: never; instrumentedMs?: never; problems: string[] };
 
 /** Resolve editor markers and turn both requirement and recorder failures into sidebar messages. */
-export function runAlgorithm(module: AlgorithmModule, graph: Graph, params: Record<string, unknown>): RunOutcome {
+export function runAlgorithm(module: AlgorithmModule, graph: Graph, params: Record<string, unknown>,
+  clock: () => number = () => performance.now()): RunOutcome {
   try {
     const view = createGraphView(graph);
     const resolved = resolveParams(module, view, params);
     const problems = checkRequirements(module, view, resolved);
     if (problems.length) return { problems };
-    return { trace: record(module, view, resolved, { seed: 1 }) };
+    const trace = record(module, view, resolved, { seed: 1 });
+    let instrumentedMs: number | null = null;
+    try {
+      instrumentedMs = measure(module, view, resolved, { seed: 1, clock });
+    } catch {
+      // Timing is diagnostic only; an unavailable clock must not block playback.
+    }
+    return { trace, instrumentedMs };
   } catch (error) {
     return { problems: [error instanceof Error ? error.message : String(error)] };
   }

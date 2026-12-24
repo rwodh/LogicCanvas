@@ -31,6 +31,7 @@ export function mountPlayback(store: Store<EditorState>, changed: () => void): P
   const fields = new Map<string, HTMLSelectElement>();
   let module = algorithmRegistry[0]!;
   let active: PlaybackPlayer | null = null;
+  let activeInstrumentedMs: number | null = null;
   let unsubscribe: (() => void) | null = null;
   let previousGraph: Graph | null = null;
   let problems: string[] = [];
@@ -74,6 +75,7 @@ export function mountPlayback(store: Store<EditorState>, changed: () => void): P
   const clear = (): void => {
     const old = active;
     active = null;
+    activeInstrumentedMs = null;
     unsubscribe?.();
     unsubscribe = null;
     old?.pause();
@@ -108,7 +110,7 @@ export function mountPlayback(store: Store<EditorState>, changed: () => void): P
       return item;
     }));
     problemsBox.hidden = messages.length === 0;
-    details(module, active?.trace ?? null, active?.state() ?? null);
+    details(module, active?.trace ?? null, active?.state() ?? null, state.graph, activeInstrumentedMs);
   };
 
   algorithm.addEventListener('change', () => {
@@ -130,6 +132,7 @@ export function mountPlayback(store: Store<EditorState>, changed: () => void): P
     runError = [];
     const player = new PlaybackPlayer(outcome.trace, () => { if (active === player) changed(); });
     active = player;
+    activeInstrumentedMs = outcome.instrumentedMs;
     unsubscribe = player.subscribe(() => changed());
     store.setState({ selection: null, edgeFrom: null, cursor: null });
     player.play(Number(speed.value));

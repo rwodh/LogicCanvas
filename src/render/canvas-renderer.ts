@@ -1,5 +1,6 @@
 import type { EdgeId, Graph, NodeId, Vec2 } from '../core/graph';
 import type { VisualState } from '../core/engine/types';
+import { formatDisplayText } from '../core/engine/format-number';
 import { LOOP_RADIUS, NODE_RADIUS, computeEdgeShapes, formatWeight } from './edge-geometry';
 import { themeFor, visualStyles, type Theme } from './theme';
 import { worldToScreen, type Viewport } from './viewport';
@@ -210,7 +211,7 @@ export class CanvasRenderer {
         ctx.setLineDash([]);
       }
       if (showLabels) this.nodeLabel(th, p, n.label === '' ? n.id : n.label);
-      if (showLabels && nodeVisual?.label !== undefined) this.nodeLabel(th, p, nodeVisual.label, 17);
+      if (showLabels && nodeVisual?.label !== undefined) this.nodeLabel(th, p, formatDisplayText(nodeVisual.label), 17);
       if (graph.start === n.id) this.badge(th, p.x + NODE_RADIUS * 0.7, p.y - NODE_RADIUS - 6, 'S', 'square');
       if (graph.end === n.id) this.badge(th, p.x - NODE_RADIUS * 0.7, p.y - NODE_RADIUS - 6, 'E', 'circle');
     }

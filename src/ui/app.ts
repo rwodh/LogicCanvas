@@ -85,9 +85,13 @@ export function startApp(): void {
   const playback = mountPlayback(store, () => refresh());
   attachEditorInput(canvas, store, () => playback.canEdit());
   mountProperties(store);
+  let wasPlaying = false;
+  let editViewport: Readonly<EditorState['viewport']> | null = null;
+  let editGraph: Graph | null = null;
 
   const fitView = (): void => {
-    const { width, height } = renderer.size;
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
     store.setState({ viewport: fitToGraph(store.getState().graph.nodes, width, height) });
   };
 
@@ -111,6 +115,26 @@ export function startApp(): void {
 
   const update = (st: Readonly<EditorState>): void => {
     playback.sync(st);
+    const playing = playback.visual() !== null;
+    if (playing && !wasPlaying) {
+      editViewport = st.viewport;
+      editGraph = st.graph;
+      requestAnimationFrame(() => {
+        if (playback.visual() !== null) fitView();
+      });
+    } else if (!playing && wasPlaying && editViewport !== null) {
+      const restore = editViewport;
+      const restoreGraph = editGraph;
+      editViewport = null;
+      editGraph = null;
+      wasPlaying = false;
+      requestAnimationFrame(() => {
+        if (playback.visual() === null && store.getState().graph === restoreGraph) {
+          store.setState({ viewport: restore });
+        }
+      });
+    }
+    wasPlaying = playing;
     const editing = playback.canEdit();
     renderer.setInput({
       graph: st.graph,

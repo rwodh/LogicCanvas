@@ -184,6 +184,34 @@ describe('recording and seeking', () => {
     expect(() => stateAt(trace, 140)).toThrow(RangeError);
     expect(() => stateAt(trace, 0.5)).toThrow(RangeError);
   });
+
+  it('keeps keyframes log-free and restores both notes and message events when seeking', () => {
+    const module: AlgorithmModule = {
+      ...synthetic(130),
+      *run(): Generator<Step, AlgoResult, void> {
+        for (let index = 0; index < 130; index++) {
+          yield {
+            line: 'tick',
+            events: index === 64 ? [{ t: 'message', level: 'warn', text: 'Message at 64' }] : [],
+            ...(index === 63 || index === 64 ? { note: 'Note at ' + index } : {}),
+          };
+        }
+        return { summary: 'Finished' };
+      },
+    };
+    const trace = record(module, view(), {}, { seed: 1 });
+    expect(trace.keyframes.every((frame) => frame.state.log.length === 0)).toBe(true);
+    const replay = initialState(view(), module);
+    trace.steps.forEach((step, index) => {
+      apply(replay, step, index);
+      expect(stateAt(trace, index)).toEqual(replay);
+    });
+    expect(stateAt(trace, 64).log).toEqual([
+      { index: 63, level: 'info', text: 'Note at 63' },
+      { index: 64, level: 'warn', text: 'Message at 64' },
+      { index: 64, level: 'info', text: 'Note at 64' },
+    ]);
+  });
 });
 
 describe('requirements', () => {

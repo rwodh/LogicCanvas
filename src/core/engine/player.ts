@@ -1,4 +1,5 @@
 import { stateAt } from './seek';
+import { apply } from './reducer';
 import type { Trace, VisualState } from './types';
 
 /** Navigation is implemented in core. Playback scheduling belongs to the caller. */
@@ -32,7 +33,13 @@ export class TracePlayer implements Omit<Player, 'play' | 'pause'> {
     const requested = Number.isNaN(index) ? -1 : Math.trunc(index);
     const next = Math.max(-1, Math.min(last, requested));
     if (next === this.index) return;
-    this.current = stateAt(this.trace, next);
+    if (next === this.index + 1) {
+      const step = this.trace.steps[next];
+      if (!step) throw new Error('Trace is missing step ' + next + '.');
+      apply(this.current, step, next);
+    } else {
+      this.current = stateAt(this.trace, next);
+    }
     for (const listener of [...this.listeners]) listener(this.current);
   }
 

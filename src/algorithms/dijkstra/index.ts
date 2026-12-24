@@ -1,6 +1,13 @@
 import type { AlgoResult, AlgorithmModule, Step, VizEvent } from '../../core/engine/types';
+import type { GraphView } from '../../core/graph/graph-view';
 import type { EdgeId, NodeId } from '../../core/graph/types';
 import { PriorityQueue } from '../shared/priority-queue';
+import { formatDisplayNumber } from '../../core/engine/format-number';
+
+function nodeName(g: GraphView, id: NodeId): string {
+  const node = g.node(id);
+  return node.label || node.id;
+}
 
 export const dijkstra: AlgorithmModule = {
   id: 'dijkstra',
@@ -48,7 +55,7 @@ export const dijkstra: AlgorithmModule = {
       dist.set(node.id, Infinity);
       labels.push({ t: 'node-label', id: node.id, text: '∞' });
     }
-    yield { line: 'init', events: labels };
+    yield { line: 'init', events: labels, note: 'Set every node distance to infinity.' };
     dist.set(source, 0);
     const first = queue.push(source, 0);
     yield {
@@ -56,7 +63,7 @@ export const dijkstra: AlgorithmModule = {
         { t: 'node-label', id: source, text: '0' },
         { t: 'push', seq: first, item: { kind: 'node', id: source }, key: 0 },
         { t: 'node', id: source, state: 'frontier' },
-      ], stats: { pushes: 1 },
+      ], stats: { pushes: 1 }, note: `Set the distance of ${nodeName(g, source)} to 0 and add it to the priority queue with key 0.`,
     };
 
     while (queue.size > 0) {
@@ -68,11 +75,17 @@ export const dijkstra: AlgorithmModule = {
       yield {
         line: 'pop', events: stale ? [pop] : [pop, { t: 'node', id: u, state: 'current' }],
         stats: { pops: 1 },
+        note: stale
+          ? `Discard outdated ${nodeName(g, u)} entry with key ${formatDisplayNumber(entry.key)}; its current distance is ${formatDisplayNumber(dist.get(u)!)}.`
+          : `Remove ${nodeName(g, u)} with key ${formatDisplayNumber(entry.key)} from the priority queue.`,
       };
       if (stale) {
         continue;
       }
-      yield { line: 'settle', events: [{ t: 'node', id: u, state: 'settled' }], stats: { settled: 1 } };
+      yield {
+        line: 'settle', events: [{ t: 'node', id: u, state: 'settled' }], stats: { settled: 1 },
+        note: `Settle ${nodeName(g, u)} at distance ${formatDisplayNumber(dist.get(u)!)}.`,
+      };
       if (u === target) break;
 
       for (const { edge, other: v } of g.out(u)) {
@@ -80,9 +93,16 @@ export const dijkstra: AlgorithmModule = {
         const oldDist = dist.get(v)!;
         const candidate = dist.get(u)! + edge.weight;
         const improved = candidate < oldDist;
+        const fromDist = dist.get(u)!;
         const testEvents: VizEvent[] = [{ t: 'relax', edge: edge.id, from: u, to: v, oldDist, candidate, improved }];
         if (!improved) testEvents.push({ t: 'edge', id: edge.id, state: treeEdges.has(edge.id) ? 'tree' : 'idle' });
-        yield { line: 'relax-test', events: testEvents, stats: { edgeChecks: 1 } };
+        const result = improved
+          ? `so distance = ${formatDisplayNumber(candidate)}`
+          : `so distance stays ${formatDisplayNumber(oldDist)}`;
+        yield {
+          line: 'relax-test', events: testEvents, stats: { edgeChecks: 1 },
+          note: `Relax ${nodeName(g, u)} → ${nodeName(g, v)}: ${formatDisplayNumber(fromDist)} + ${formatDisplayNumber(edge.weight)} = ${formatDisplayNumber(candidate)} ${improved ? '<' : '≥'} ${formatDisplayNumber(oldDist)}, ${result}.`,
+        };
         if (!improved) continue;
 
         const oldParent = prev.get(v);
@@ -98,20 +118,24 @@ export const dijkstra: AlgorithmModule = {
         }
         treeEdges.add(edge.id);
         update.push({ t: 'edge', id: edge.id, state: 'tree' });
-        yield { line: 'relax-update', events: update, stats: { relaxations: 1 } };
+        yield {
+          line: 'relax-update', events: update, stats: { relaxations: 1 },
+          note: `Set the distance of ${nodeName(g, v)} to ${formatDisplayNumber(candidate)} and record ${nodeName(g, u)} as its predecessor.`,
+        };
         const seq = queue.push(v, candidate);
         yield {
           line: 'push', events: [
             { t: 'push', seq, item: { kind: 'node', id: v }, key: candidate },
             { t: 'node', id: v, state: 'frontier' },
           ], stats: { pushes: 1 },
+          note: `Add ${nodeName(g, v)} to the priority queue with key ${formatDisplayNumber(candidate)}.`,
         };
       }
     }
 
     const cost = dist.get(target)!;
     if (!Number.isFinite(cost)) {
-      yield { line: 'done', events: [] };
+      yield { line: 'done', events: [], note: `The target ${nodeName(g, target)} is unreachable.` };
       return { summary: 'Target is unreachable.' };
     }
     const nodes: NodeId[] = [target];
@@ -127,7 +151,10 @@ export const dijkstra: AlgorithmModule = {
     edges.reverse();
     const path = { nodes, edges, cost };
     const events: VizEvent[] = [{ t: 'path', ...path }, ...edges.map((id): VizEvent => ({ t: 'edge', id, state: 'path' }))];
-    yield { line: 'done', events };
+    yield {
+      line: 'done', events,
+      note: `The shortest path to ${nodeName(g, target)} costs ${formatDisplayNumber(cost)}.`,
+    };
     return { summary: nodes.join(' → ') + ', cost ' + cost, path };
   },
 };

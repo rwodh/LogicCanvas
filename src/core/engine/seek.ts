@@ -1,5 +1,5 @@
 import type { GraphView } from '../graph/graph-view';
-import { apply, cloneValue, initialState } from './reducer';
+import { appendStepLog, apply, cloneValue, initialState } from './reducer';
 import type { AlgorithmModule, Keyframe, Step, Trace, VisualState } from './types';
 
 const KEYFRAME_BUDGET = 64 * 1024 * 1024;
@@ -7,7 +7,7 @@ const KEYFRAME_BUDGET = 64 * 1024 * 1024;
 /** Build snapshots of the recorded prefix. Index -1 is the initial state. */
 export function buildKeyframes(g: GraphView, m: AlgorithmModule, steps: Step[]): Keyframe[] {
   const initial = initialState(g, m);
-  const frames: Keyframe[] = [{ index: -1, state: initial }];
+  const frames: Keyframe[] = [{ index: -1, state: withoutLog(initial) }];
   if (steps.length < 64) return frames;
 
   // Estimate from the final recorded state, including its log and matrices.
@@ -18,9 +18,15 @@ export function buildKeyframes(g: GraphView, m: AlgorithmModule, steps: Step[]):
   const current = cloneValue(initial);
   steps.forEach((step, index) => {
     apply(current, step, index);
-    if ((index + 1) % interval === 0) frames.push({ index, state: cloneValue(current) });
+    if ((index + 1) % interval === 0) frames.push({ index, state: withoutLog(current) });
   });
   return frames;
+}
+
+function withoutLog(state: VisualState): VisualState {
+  const snapshot = cloneValue(state);
+  snapshot.log = [];
+  return snapshot;
 }
 
 /** Return an independent state after applying steps 0 through index, inclusive. */
@@ -38,6 +44,12 @@ export function stateAt(trace: Trace, index: number): VisualState {
   const frame = trace.keyframes[low];
   if (!frame || frame.index > index) throw new Error('Trace has no initial keyframe.');
   const state = cloneValue(frame.state);
+  state.log = [];
+  for (let i = 0; i <= frame.index; i++) {
+    const step = trace.steps[i];
+    if (!step) throw new Error('Trace is missing step ' + i + '.');
+    appendStepLog(state, step, i);
+  }
   for (let i = frame.index + 1; i <= index; i++) {
     const step = trace.steps[i];
     if (!step) throw new Error('Trace is missing step ' + i + '.');

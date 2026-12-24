@@ -1,6 +1,13 @@
 import type { AlgoResult, AlgorithmModule, Step, VizEvent } from '../../core/engine/types';
 import type { Incidence } from '../../core/graph/graph-view';
+import type { GraphView } from '../../core/graph/graph-view';
 import type { EdgeId, NodeId } from '../../core/graph/types';
+import { formatDisplayNumber } from '../../core/engine/format-number';
+
+function nodeName(g: GraphView, id: NodeId): string {
+  const node = g.node(id);
+  return node.label || node.id;
+}
 
 export const dfs: AlgorithmModule = {
   id: 'dfs',
@@ -47,7 +54,7 @@ export const dfs: AlgorithmModule = {
         { t: 'node-label', id: source, text: 'd=' + clock },
         { t: 'push', seq: 0, item: { kind: 'node', id: source } },
         { t: 'node', id: source, state: 'current' },
-      ], stats: { pushes: 1, visited: 1 },
+      ], stats: { pushes: 1, visited: 1 }, note: `Start at ${nodeName(g, source)} and push it onto the stack.`,
     };
 
     while (stack.length > 0) {
@@ -62,13 +69,19 @@ export const dfs: AlgorithmModule = {
         ];
         const resumed = stack[stack.length - 1];
         if (resumed) events.push({ t: 'node', id: resumed.node, state: 'current' });
-        yield { line: 'finish', events, stats: { pops: 1 } };
+        yield {
+          line: 'finish', events, stats: { pops: 1 },
+          note: `Finish visiting ${nodeName(g, frame.node)} and remove it from the stack.`,
+        };
         continue;
       }
       const { edge, other: v } = incidence;
       yield { line: 'for-edge', events: [{ t: 'edge', id: edge.id, state: 'considering' }], stats: { edgeChecks: 1 } };
       if (parent.has(v)) {
-        yield { line: 'skip', events: [{ t: 'edge', id: edge.id, state: treeEdges.has(edge.id) ? 'tree' : 'idle' }] };
+        yield {
+          line: 'skip', events: [{ t: 'edge', id: edge.id, state: treeEdges.has(edge.id) ? 'tree' : 'idle' }],
+          note: `Check ${nodeName(g, frame.node)} → ${nodeName(g, v)}: skip it because ${nodeName(g, v)} was already discovered.`,
+        };
         continue;
       }
       parent.set(v, { node: frame.node, edge: edge.id });
@@ -78,18 +91,21 @@ export const dfs: AlgorithmModule = {
         { t: 'parent', node: v, parent: frame.node, via: edge.id },
         { t: 'node-label', id: v, text: 'd=' + clock },
         { t: 'edge', id: edge.id, state: 'tree' },
-      ], stats: { visited: 1 } };
+      ], stats: { visited: 1 }, note: `Check ${nodeName(g, frame.node)} → ${nodeName(g, v)}: discover ${nodeName(g, v)} from ${nodeName(g, frame.node)}.` };
       const seq = nextSeq++;
       stack.push({ node: v, seq, edges: g.out(v), next: 0 });
       yield { line: 'push', events: [
         { t: 'node', id: frame.node, state: 'frontier' },
         { t: 'push', seq, item: { kind: 'node', id: v } },
         { t: 'node', id: v, state: 'current' },
-      ], stats: { pushes: 1 } };
+      ], stats: { pushes: 1 }, note: `Push ${nodeName(g, v)} onto the stack.` };
     }
 
     if (target === undefined || !parent.has(target)) {
-      yield { line: 'done', events: [] };
+      yield {
+        line: 'done', events: [],
+        note: target === undefined ? `Traversal finished after visiting ${parent.size} nodes.` : 'The target is unreachable.',
+      };
       return { summary: target === undefined ? 'Visited ' + parent.size + ' nodes.' : 'Target is unreachable.' };
     }
     const nodes: NodeId[] = [target];
@@ -108,7 +124,7 @@ export const dfs: AlgorithmModule = {
     edges.reverse();
     const path = { nodes, edges, cost };
     const events: VizEvent[] = [{ t: 'path', ...path }, ...edges.map((id): VizEvent => ({ t: 'edge', id, state: 'path' }))];
-    yield { line: 'done', events };
+    yield { line: 'done', events, note: `The path to ${nodeName(g, target)} costs ${formatDisplayNumber(cost)}.` };
     return { summary: nodes.join(' → ') + ', cost ' + cost, path };
   },
 };
