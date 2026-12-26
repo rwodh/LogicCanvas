@@ -1,10 +1,7 @@
-import { serializeGraph, parseGraph, type JsonProblem } from '../io/json';
-import { safeFileName } from '../io/file-name';
-import { importV1 } from '../io/v1-import';
 import type { Graph } from '../core/graph';
 import { CanvasRenderer } from '../render/canvas-renderer';
 import { fitToGraph } from '../render/viewport';
-import { changeDirected, newGraph, renameGraph, replaceGraph, setTool } from './editor/actions';
+import { renameGraph, setTool } from './editor/actions';
 import { attachEditorInput } from './editor/pointer';
 import { downloadTextFile, readTextFile } from './file-io';
 import { confirmDialog, showDialog } from './panels/dialog';
@@ -12,7 +9,7 @@ import { byId } from './panels/dom';
 import { mountPlayback } from './panels/playback';
 import { mountProperties } from './panels/properties';
 import { TOOLS, createEditorStore, type EditorState, type Tool } from './state';
-import { selectV1Files } from './v1-file-selection';
+import { createPlaybackViewFlow, directionChangeFlow, importGraphFlow, newGraphFlow, openGraphFlow, saveGraphFlow } from './app-flows';
 
 const HINTS: Record<Tool, string> = {
   select: 'Select / Move: click to select, drag a node to move it, drag empty space to pan.',
@@ -27,55 +24,7 @@ const CURSORS: Record<Tool, string> = {
   delete: 'pointer',
 };
 
-const formatProblem = (p: JsonProblem): string =>
-  `${p.level === 'error' ? 'Error' : 'Warning'} at ${p.path === '' ? '(whole file)' : p.path}: ${p.message}`;
-
-type V1InputFile = Pick<File, 'name' | 'text'>;
-
-interface V1ImportActions {
-  report(title: string, lines: string[], items?: string[]): Promise<void>;
-  confirm(fileName: string, messages: string[]): Promise<boolean>;
-  load(graph: Graph, fileName: string): void;
-}
-
-/** Only load after selection, reading, parsing and any confirmation have succeeded. */
-export async function importSelectedV1(files: readonly V1InputFile[], actions: V1ImportActions): Promise<void> {
-  if (files.length === 0) return; // A cancelled picker leaves the app untouched.
-  const selection = selectV1Files(files);
-  if (!selection.ok) {
-    await actions.report('Could not import v1 files', ['Nothing was loaded.'], selection.errors);
-    return;
-  }
-  const { map, nodes } = selection;
-  let mapText: string;
-  let nodesText: string | undefined;
-  let reading = map.name;
-  try {
-    mapText = await map.text();
-    if (nodes) {
-      reading = nodes.name;
-      nodesText = await nodes.text();
-    }
-  } catch (error) {
-    await actions.report(`Could not read ${reading}`, [error instanceof Error ? error.message : String(error)]);
-    return;
-  }
-  const result = importV1(mapText, nodesText, map.name.slice(0, -4) || 'Untitled');
-  const messages = [
-    ...selection.warnings.map((warning) => `Warning: ${warning}`),
-    ...result.problems.map((problem) => {
-      const file = problem.file === 'map' ? map.name : nodes?.name ?? '.nodes (not selected)';
-      const level = problem.level[0]!.toUpperCase() + problem.level.slice(1);
-      return `${level} at ${file}, line ${problem.line}: ${problem.message}`;
-    }),
-  ];
-  if (!result.graph) {
-    await actions.report('Could not import v1 files', ['Nothing was loaded.'], messages);
-    return;
-  }
-  if (!(await actions.confirm(map.name, messages))) return;
-  actions.load(result.graph, map.name);
-}
+export { importSelectedV1 } from './app-flows';
 
 export function startApp(): void {
   const store = createEditorStore();
@@ -83,11 +32,16 @@ export function startApp(): void {
   const renderer = new CanvasRenderer(canvas);
   let refresh = (): void => {};
   const playback = mountPlayback(store, () => refresh());
+  const playbackView = createPlaybackViewFlow({
+    getGraph: () => store.getState().graph,
+    getViewport: () => store.getState().viewport,
+    setViewport: (viewport) => store.setState({ viewport }),
+    canvasSize: () => ({ width: canvas.clientWidth, height: canvas.clientHeight }),
+    scheduleFrame: (callback) => { requestAnimationFrame(callback); },
+    isPlaying: () => playback.visual() !== null,
+  });
   attachEditorInput(canvas, store, () => playback.canEdit());
   mountProperties(store);
-  let wasPlaying = false;
-  let editViewport: Readonly<EditorState['viewport']> | null = null;
-  let editGraph: Graph | null = null;
 
   const fitView = (): void => {
     const width = canvas.clientWidth;
@@ -105,6 +59,21 @@ export function startApp(): void {
     );
   };
 
+  const flowPorts = {
+    confirmReplace: okToReplace,
+    confirmOpen: (title: string, confirmLabel: string, lines: string[], problems: string[]) =>
+      confirmDialog(title, lines, confirmLabel, problems),
+    report: async (title: string, lines: string[], items?: string[]) => {
+      await showDialog({ title, lines, ...(items ? { items } : {}),
+        buttons: [{ label: 'OK', value: 'ok', primary: true }] });
+    },
+    readFile: readTextFile,
+    download: downloadTextFile,
+    exitPlayback: () => playback.exit(),
+    fitGraph: (_graph: Graph) => fitView(),
+    fitEmpty: () => store.setState({ viewport: fitToGraph([], 0, 0) }),
+  };
+
   // ---------------------------------------------------------------- render
   const nameInput = byId<HTMLInputElement>('graph-name');
   const dirRadios = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="dir"]'));
@@ -116,25 +85,7 @@ export function startApp(): void {
   const update = (st: Readonly<EditorState>): void => {
     playback.sync(st);
     const playing = playback.visual() !== null;
-    if (playing && !wasPlaying) {
-      editViewport = st.viewport;
-      editGraph = st.graph;
-      requestAnimationFrame(() => {
-        if (playback.visual() !== null) fitView();
-      });
-    } else if (!playing && wasPlaying && editViewport !== null) {
-      const restore = editViewport;
-      const restoreGraph = editGraph;
-      editViewport = null;
-      editGraph = null;
-      wasPlaying = false;
-      requestAnimationFrame(() => {
-        if (playback.visual() === null && store.getState().graph === restoreGraph) {
-          store.setState({ viewport: restore });
-        }
-      });
-    }
-    wasPlaying = playing;
+    playbackView(playing);
     const editing = playback.canEdit();
     renderer.setInput({
       graph: st.graph,
@@ -178,18 +129,10 @@ export function startApp(): void {
     if (e.key === 'Enter') nameInput.blur();
   });
 
-  byId('btn-new').addEventListener('click', async () => {
-    if (!(await okToReplace('New graph'))) return;
-    playback.exit();
-    newGraph(store);
-    store.setState({ viewport: fitToGraph([], 0, 0) });
-  });
+  byId('btn-new').addEventListener('click', () => { void newGraphFlow(store, flowPorts); });
 
   byId('btn-save').addEventListener('click', () => {
-    const g = store.getState().graph;
-    const fileName = safeFileName(g.meta.name);
-    downloadTextFile(fileName, serializeGraph(g));
-    store.setState({ message: { kind: 'info', text: `Saved ${fileName}` } });
+    saveGraphFlow(store, flowPorts);
   });
 
   const fileInput = byId<HTMLInputElement>('file-input');
@@ -197,41 +140,7 @@ export function startApp(): void {
   fileInput.addEventListener('change', async () => {
     const file = fileInput.files?.[0];
     fileInput.value = ''; // lets the same file be picked again
-    if (!file) return;
-    let text: string;
-    try {
-      text = await readTextFile(file);
-    } catch (err) {
-      await showDialog({
-        title: 'Could not read the file',
-        lines: [err instanceof Error ? err.message : String(err)],
-        buttons: [{ label: 'OK', value: 'ok', primary: true }],
-      });
-      return;
-    }
-    const result = parseGraph(text);
-    const problems = result.problems.map(formatProblem);
-    const graph = result.graph;
-    if (!graph) {
-      await showDialog({
-        title: `Could not open ${file.name}`,
-        lines: [`${problems.length} problem${problems.length === 1 ? '' : 's'} found. Nothing was loaded.`],
-        items: problems,
-        buttons: [{ label: 'OK', value: 'ok', primary: true }],
-      });
-      return;
-    }
-    const hasNodes = store.getState().graph.nodes.length > 0;
-    if (hasNodes || problems.length > 0) {
-      const lines: string[] = [];
-      if (problems.length > 0) lines.push('The file loads, with these warnings:');
-      if (hasNodes) lines.push('The current graph has unsaved changes that will be lost. Use Save first if you want to keep it.');
-      const ok = await confirmDialog(`Open ${file.name}?`, lines, 'Open', problems);
-      if (!ok) return;
-    }
-    playback.exit();
-    replaceGraph(store, graph, `Opened ${file.name}`);
-    fitView();
+    await openGraphFlow(store, file ?? null, flowPorts);
   });
 
   const v1Input = byId<HTMLInputElement>('v1-file-input');
@@ -239,55 +148,14 @@ export function startApp(): void {
   v1Input.addEventListener('change', () => {
     const files = Array.from(v1Input.files ?? []);
     v1Input.value = ''; // permits selecting the same files again
-    void importSelectedV1(files, {
-      report: async (title, lines, items) => {
-        await showDialog({ title, lines, ...(items ? { items } : {}),
-          buttons: [{ label: 'OK', value: 'ok', primary: true }] });
-      },
-      confirm: async (fileName, messages) => {
-        const hasNodes = store.getState().graph.nodes.length > 0;
-        if (!hasNodes && messages.length === 0) return true;
-        const lines: string[] = [];
-        if (messages.length > 0) lines.push('The import includes these messages:');
-        if (hasNodes) lines.push('The current graph has unsaved changes that will be lost. Use Save first if you want to keep it.');
-        return confirmDialog(`Import ${fileName}?`, lines, 'Import', messages);
-      },
-      load: (graph, fileName) => {
-        playback.exit();
-        replaceGraph(store, graph, `Imported ${fileName}`);
-        fitView();
-      },
-    });
+    void importGraphFlow(files, store, flowPorts);
   });
 
-  const dirChange = async (wantDirected: boolean): Promise<void> => {
-    const g = store.getState().graph;
-    if (g.directed === wantDirected) return;
-    if (g.edges.length > 0) {
-      const ok = await confirmDialog(
-        wantDirected ? 'Convert to a directed graph?' : 'Convert to an undirected graph?',
-        wantDirected
-          ? ['Each edge will be replaced by two directed edges, one in each direction, with the same weight.']
-          : [
-              'Pairs of opposite edges with the same weight are merged into one edge.',
-              'Any other edge is kept as an undirected edge, and you will see a warning for it.',
-            ],
-        'Convert',
-      );
-      if (!ok) {
-        update(store.getState()); // put the radio buttons back
-        return;
-      }
-    }
-    const warnings = changeDirected(store, wantDirected);
-    if (warnings.length > 0) {
-      await showDialog({
-        title: 'Converted, with warnings',
-        items: warnings,
-        buttons: [{ label: 'OK', value: 'ok', primary: true }],
-      });
-    }
-  };
+  const dirChange = (wantDirected: boolean): Promise<void> => directionChangeFlow(store, wantDirected, {
+    report: flowPorts.report,
+    confirmDirection: (title, lines) => confirmDialog(title, lines, 'Convert'),
+    restoreDirectionControl: () => update(store.getState()),
+  });
   for (const r of dirRadios) {
     r.addEventListener('change', () => void dirChange(r.value === 'directed'));
   }

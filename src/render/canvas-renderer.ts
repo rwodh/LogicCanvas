@@ -6,6 +6,7 @@ import { themeFor, visualStyles, type Theme } from './theme';
 import { worldToScreen, type Viewport } from './viewport';
 
 export type Selection = { kind: 'node'; id: NodeId } | { kind: 'edge'; id: EdgeId } | null;
+export type RendererTheme = 'system' | 'light' | 'dark';
 
 /** Everything the renderer needs. It reads nothing else (DESIGN §7). */
 export interface RenderInput {
@@ -37,18 +38,21 @@ export class CanvasRenderer {
   private cssH = 0;
   private frame = 0;
   private dark: boolean;
+  private themeMode: RendererTheme;
   private readonly onResize = (): void => this.resize();
   private readonly onScheme = (e: MediaQueryListEvent): void => {
+    if (this.themeMode !== 'system') return;
     this.dark = e.matches;
     this.invalidate();
   };
 
-  constructor(private readonly canvas: HTMLCanvasElement) {
+  constructor(private readonly canvas: HTMLCanvasElement, theme: RendererTheme = 'system') {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D is not available in this browser.');
     this.ctx = ctx;
     this.colorQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    this.dark = this.colorQuery.matches;
+    this.themeMode = theme;
+    this.dark = theme === 'system' ? this.colorQuery.matches : theme === 'dark';
     this.colorQuery.addEventListener('change', this.onScheme);
     this.observer = new ResizeObserver(this.onResize);
     this.observer.observe(canvas);
@@ -63,6 +67,12 @@ export class CanvasRenderer {
 
   setInput(input: RenderInput): void {
     this.input = input;
+    this.invalidate();
+  }
+
+  setTheme(theme: RendererTheme): void {
+    this.themeMode = theme;
+    this.dark = theme === 'system' ? this.colorQuery.matches : theme === 'dark';
     this.invalidate();
   }
 

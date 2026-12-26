@@ -51,8 +51,8 @@ export function traceMatchesGraph(trace: Trace, graph: Graph): boolean {
 export type Schedule = (callback: () => void, delay: number) => () => void;
 
 const scheduleTimeout: Schedule = (callback, delay) => {
-  const timer = window.setTimeout(callback, delay);
-  return () => window.clearTimeout(timer);
+  const timer = globalThis.setTimeout(callback, delay);
+  return () => globalThis.clearTimeout(timer);
 };
 
 /** The UI owns the clock. A supplied scheduler makes playback testable without real time. */

@@ -1,7 +1,7 @@
 import { algorithmRegistry } from '../../algorithms/registry';
 import type { VisualState } from '../../core/engine/types';
 import type { Graph } from '../../core/graph/types';
-import { PLAYBACK_SPEEDS, PlaybackPlayer, runAlgorithm, runProblems, traceMatchesGraph } from '../playback';
+import { PlaybackController, PLAYBACK_SPEEDS } from '../playback-controller';
 import type { EditorState } from '../state';
 import type { Store } from '../store';
 import { byId } from './dom';
@@ -29,26 +29,17 @@ export function mountPlayback(store: Store<EditorState>, changed: () => void): P
   const position = byId<HTMLOutputElement>('play-position');
   const details = mountTraceDetails();
   const fields = new Map<string, HTMLSelectElement>();
-  let module = algorithmRegistry[0]!;
-  let active: PlaybackPlayer | null = null;
-  let activeInstrumentedMs: number | null = null;
-  let unsubscribe: (() => void) | null = null;
-  let previousGraph: Graph | null = null;
-  let problems: string[] = [];
-  let runError: string[] = [];
+  const controller = new PlaybackController(store.getState().graph, { onRun: () => {
+    store.setState({ selection: null, edgeFrom: null, cursor: null });
+  } });
 
-  for (const item of algorithmRegistry) algorithm.add(new Option(item.name, item.id));
   for (const value of PLAYBACK_SPEEDS) speed.add(new Option(`${value} ${value === 1 ? 'step' : 'steps'}/s`, String(value)));
   speed.value = '4';
 
   const parameters = (): Record<string, unknown> => Object.fromEntries(
     [...fields].filter(([, field]) => field.value !== '').map(([key, field]) => [key, field.value]),
   );
-  const validate = (graph: Graph): void => {
-    problems = runProblems(module, graph, parameters());
-    runError = [];
-  };
-  const buildFields = (graph: Graph): void => {
+  const buildFields = (module: (typeof algorithmRegistry)[number], graph: Graph): void => {
     fields.clear();
     paramsBox.replaceChildren();
     for (const spec of module.params) {
@@ -65,101 +56,74 @@ export function mountPlayback(store: Store<EditorState>, changed: () => void): P
       field.add(new Option(markerNode ? `Graph ${markerName} · ${name(markerNode)}`
         : spec.role === 'target' && module.requires.target === 'optional' ? 'No target' : 'Choose a node', ''));
       for (const node of graph.nodes) field.add(new Option(name(node), node.id));
-      field.addEventListener('change', () => { validate(store.getState().graph); changed(); });
+      field.addEventListener('change', () => {
+        controller.setParams(parameters());
+        render();
+      });
       fields.set(spec.key, field);
       label.append(field);
       paramsBox.append(label);
     }
-    validate(graph);
   };
-  const clear = (): void => {
-    const old = active;
-    active = null;
-    activeInstrumentedMs = null;
-    unsubscribe?.();
-    unsubscribe = null;
-    old?.pause();
-  };
-  const exit = (): void => { clear(); runError = []; changed(); };
 
-  const sync = (state: Readonly<EditorState>): void => {
-    if (previousGraph !== state.graph) {
-      if (active && !traceMatchesGraph(active.trace, state.graph)) clear();
-      previousGraph = state.graph;
-      buildFields(state.graph);
-    }
-    const index = active?.index ?? -1;
-    const count = active?.trace.steps.length ?? 0;
-    const playing = active?.playing ?? false;
-    run.disabled = active !== null;
-    back.hidden = active === null;
-    for (const field of fields.values()) field.disabled = active !== null;
-    reset.disabled = !active || index === -1;
-    prev.disabled = !active || index === -1;
-    next.disabled = !active || index >= count - 1;
-    toggle.disabled = !active || count === 0;
-    toggle.textContent = playing ? 'Pause' : 'Play';
-    seek.disabled = !active || count === 0;
-    seek.max = String(count - 1);
+  const render = (): void => {
+    const snapshot = controller.getSnapshot();
+    const index = snapshot.index;
+    run.disabled = snapshot.trace !== null;
+    back.hidden = snapshot.trace === null;
+    for (const field of fields.values()) field.disabled = snapshot.trace !== null;
+    reset.disabled = !snapshot.trace || index === -1;
+    prev.disabled = !snapshot.trace || index === -1;
+    next.disabled = !snapshot.trace || index >= snapshot.count - 1;
+    toggle.disabled = !snapshot.trace || snapshot.count === 0;
+    toggle.textContent = snapshot.playing ? 'Pause' : 'Play';
+    seek.disabled = !snapshot.trace || snapshot.count === 0;
+    seek.max = String(snapshot.count - 1);
     seek.value = String(index);
-    position.value = `${index + 1} / ${count}`;
-    const messages = [...problems, ...runError];
+    position.value = `${index + 1} / ${snapshot.count}`;
+    const messages = [...snapshot.problems, ...snapshot.runError];
     problemsBox.replaceChildren(...messages.map((message) => {
       const item = document.createElement('li');
       item.textContent = message;
       return item;
     }));
     problemsBox.hidden = messages.length === 0;
-    details(module, active?.trace ?? null, active?.state() ?? null, state.graph, activeInstrumentedMs);
+    details(snapshot.algorithm, snapshot.trace, snapshot.state, store.getState().graph, snapshot.instrumentedMs);
   };
+  controller.subscribe(() => { render(); changed(); });
+
+  const first = controller.getSnapshot().algorithm;
+  for (const item of algorithmRegistry) algorithm.add(new Option(item.name, item.id));
+  algorithm.value = first.id;
+  buildFields(first, store.getState().graph);
 
   algorithm.addEventListener('change', () => {
-    const selected = algorithmRegistry.find((item) => item.id === algorithm.value);
-    if (!selected) return;
-    clear();
-    module = selected;
-    buildFields(store.getState().graph);
-    changed();
+    controller.setAlgorithm(algorithm.value);
+    buildFields(controller.getSnapshot().algorithm, store.getState().graph);
+    render();
   });
   run.addEventListener('click', () => {
-    const outcome = runAlgorithm(module, store.getState().graph, parameters());
-    if (!outcome.trace) {
-      runError = outcome.problems.filter((problem) => !problems.includes(problem));
-      changed();
-      return;
-    }
-    clear();
-    runError = [];
-    const player = new PlaybackPlayer(outcome.trace, () => { if (active === player) changed(); });
-    active = player;
-    activeInstrumentedMs = outcome.instrumentedMs;
-    unsubscribe = player.subscribe(() => changed());
-    store.setState({ selection: null, edgeFrom: null, cursor: null });
-    player.play(Number(speed.value));
-    changed();
+    controller.setParams(parameters());
+    controller.run(Number(speed.value));
+    render();
   });
-  back.addEventListener('click', exit);
-  reset.addEventListener('click', () => { active?.pause(); active?.toStart(); changed(); });
-  prev.addEventListener('click', () => { active?.pause(); active?.prev(); changed(); });
-  next.addEventListener('click', () => { active?.pause(); active?.next(); changed(); });
-  toggle.addEventListener('click', () => {
-    if (!active) return;
-    if (active.playing) active.pause();
-    else {
-      if (active.index === active.trace.steps.length - 1) active.toStart();
-      active.play(Number(speed.value));
-    }
-    changed();
-  });
-  seek.addEventListener('input', () => {
-    const index = Number(seek.value);
-    active?.pause();
-    active?.seek(index);
-    changed();
-  });
-  speed.addEventListener('change', () => {
-    if (active?.playing) active.play(Number(speed.value));
-  });
+  back.addEventListener('click', () => controller.exit());
+  reset.addEventListener('click', () => controller.reset());
+  prev.addEventListener('click', () => controller.previous());
+  next.addEventListener('click', () => controller.next());
+  toggle.addEventListener('click', () => controller.toggle(Number(speed.value)));
+  seek.addEventListener('input', () => controller.seek(Number(seek.value)));
+  speed.addEventListener('change', () => controller.setSpeed(Number(speed.value)));
 
-  return { sync, visual: () => active?.state() ?? null, canEdit: () => active === null, exit };
+  const sync = (state: Readonly<EditorState>): void => {
+    const before = controller.getSnapshot();
+    controller.syncGraph(state.graph);
+    if (before.algorithm !== controller.getSnapshot().algorithm) algorithm.value = controller.getSnapshot().algorithm.id;
+    if (before.version !== controller.getSnapshot().version) {
+      buildFields(controller.getSnapshot().algorithm, state.graph);
+      render();
+    } else details(before.algorithm, before.trace, before.state, state.graph, before.instrumentedMs);
+  };
+  render();
+  return { sync, visual: () => controller.getSnapshot().state, canEdit: () => controller.canEdit(), exit: () => controller.exit() };
 }

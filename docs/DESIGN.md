@@ -155,7 +155,7 @@ map-navigator-web/
 │  │  ├─ hit-test.ts            node/edge picking
 │  │  └─ theme.ts               colours + dash patterns per visual state
 │  └─ ui/                       DOM; depends on everything above
-│     ├─ store.ts               tiny observable store (no framework)
+│     ├─ store.ts               tiny observable store used by the current vanilla UI
 │     ├─ app.ts
 │     ├─ editor/                tools: select/move, add node, add edge, delete, start/end
 │     └─ panels/                algorithm-picker, playback, pseudocode, stats, frontier,
@@ -880,22 +880,29 @@ start / end; mouse wheel zooms, dragging empty space pans.
   the actual drawing is checked manually against a short per-milestone checklist.
 - **Commands** (from M2): `npm test`, `npm run typecheck`, `npm run build`. No CI yet (no remote).
 
-### 9.2 Dependencies (proposed; none installed in M1)
+### 9.2 Dependencies
 
-All dev dependencies; **no runtime dependencies**.
+React is a runtime dependency for the planned UI. The current vanilla UI remains in use through
+M5.2a while its playback, trace and app-flow logic moves behind framework-independent modules.
+Tailwind is installed and configured for Vite, but its stylesheet is not imported until the React UI
+milestone so its reset does not change the current appearance.
 
-| Package | Why |
-|---|---|
-| `typescript` | Type-checking (`tsc --noEmit`) for app and the DOM-free core config. |
-| `vite` | Dev server and static production build (the `dist/` folder Cloudflare Pages serves). |
-| `vitest` | Test runner sharing Vite's TypeScript handling; fast, no extra config, Node environment. |
+| Package | Placement | Why |
+|---|---|---|
+| `react`, `react-dom` | runtime | React UI and browser DOM rendering. |
+| `typescript` | development | Type-checking (`tsc --noEmit`) for app and the DOM-free core config. |
+| `vite` | development | Dev server and static production build (the `dist/` folder Cloudflare Pages serves). |
+| `vitest` | development | Test runner sharing Vite's TypeScript handling; Node environment. |
+| `@vitejs/plugin-react` | development | React JSX and Vite integration. |
+| `@types/react`, `@types/react-dom` | development | Type declarations for React and its DOM renderer. |
+| `tailwindcss`, `@tailwindcss/vite` | development | Tailwind setup for the next UI milestone. |
 
-Considered and **not** used now:
+Considered and **not** used:
 
 | Package | Decision |
 |---|---|
 | `@playwright/test` | Possible later option for end-to-end tests of the editor and playback. Not now. |
-| UI frameworks (React, Preact, Svelte) | Not used: vanilla TypeScript (decision log #2). |
+| Preact, Svelte | Not selected; React is the planned UI framework (decision log #2). |
 | d3, SVG libraries | Not needed: we draw on canvas ourselves. |
 | zod / JSON-schema libraries | The validator is small and hand-written. |
 | seedrandom | mulberry32 is about 10 lines. |
@@ -1022,13 +1029,13 @@ panel and compare mode (decision log #5).
 | # | Decision | Source |
 |---|---|---|
 | 1 | Milestones M2–M10 are used exactly as planned by the project owner; deploy stays at M5. | Owner |
-| 2 | Vanilla TypeScript, no UI framework (tiny observable store). | Owner |
+| 2 | React + TypeScript + Tailwind on Vite for the UI; M5.2a prepares the boundary while retaining the current vanilla UI. | Owner |
 | 3 | v1 import keeps parallel edges and zero weights exactly as v1 accepted them, with an import warning. | Owner |
 | 4 | One `directed` flag per graph is enough for now. OSM: two-way road = two directed edges, one-way = one. | Owner |
 | 5 | TSP uses Euclidean or metric-closure instances; the UI shows which one a run used. | Owner |
 | 6 | v1 `data/*.map` and `*.nodes` are copied into v2 as samples and test fixtures in M3 (the importer milestone). v1 stays untouched. | Owner |
 | 7 | MIT licence; npm as the package manager. | Owner |
-| 8 | Dependencies: `typescript`, `vite`, `vitest` only. `@playwright/test` is a possible later option. | Owner |
+| 8 | Runtime dependencies: `react`, `react-dom`. Development dependencies: TypeScript, Vite, Vitest, React Vite plugin and types, Tailwind CSS and its Vite plugin. | Owner |
 | 9 | Engine contract is a precomputed trace; modules are authored as generators. | §5.1 |
 | 10 | Steps are deltas applied by one reducer; backwards seeking via keyframes + forward replay. | §5.7 |
 | 11 | One step per executed pseudocode line; lines have stable string keys; `silent` lines emit nothing. | §5.4 |

@@ -42,6 +42,7 @@ function makeActions() {
   };
   const report = vi.fn(async (_title: string, _lines: string[], _items?: string[]) => {});
   const confirm = vi.fn(async (_name: string, _messages: string[]) => true);
+  const readFile = vi.fn(async (input: { text(): Promise<string> }) => input.text());
   const load = vi.fn((graph: Graph, _name: string) => {
     state.graph = graph;
     state.playback = null;
@@ -52,7 +53,7 @@ function makeActions() {
     expect(originalPlayback).toEqual({ playing: true, index: 4 });
     expect(load).not.toHaveBeenCalled();
   };
-  return { report, confirm, load, state, expectUnchanged };
+  return { report, confirm, readFile, load, state, expectUnchanged };
 }
 
 describe('v1 import preserves the current session until loading', () => {
