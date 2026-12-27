@@ -4,6 +4,7 @@ import {
   MIN_ZOOM,
   defaultViewport,
   fitToGraph,
+  fitToGraphInSafeArea,
   panBy,
   screenToWorld,
   worldToScreen,
@@ -91,5 +92,22 @@ describe('fitToGraph', () => {
   it('does not zoom in past 2x for a tiny graph', () => {
     const vp = fitToGraph([{ pos: { x: 0, y: 0 } }, { pos: { x: 10, y: 10 } }], 800, 600);
     expect(vp.zoom).toBe(2);
+  });
+
+  it('keeps graph nodes in the unobstructed area between fixed overlays', () => {
+    const nodes = [{ pos: { x: -300, y: 70 } }, { pos: { x: 1800, y: 950 } }];
+    const insets = { top: 80, right: 20, bottom: 120, left: 30 };
+    const viewport = fitToGraphInSafeArea(nodes, 900, 600, insets, 30);
+    for (const node of nodes) {
+      const screen = worldToScreen(viewport, node.pos);
+      expect(screen.x).toBeGreaterThanOrEqual(insets.left + 30 - 1e-9);
+      expect(screen.x).toBeLessThanOrEqual(900 - insets.right - 30 + 1e-9);
+      expect(screen.y).toBeGreaterThanOrEqual(insets.top + 30 - 1e-9);
+      expect(screen.y).toBeLessThanOrEqual(600 - insets.bottom - 30 + 1e-9);
+    }
+  });
+
+  it('uses the default viewport for an empty safe area graph', () => {
+    expect(fitToGraphInSafeArea([], 900, 600, { top: 80, right: 20, bottom: 120, left: 30 })).toEqual(defaultViewport());
   });
 });

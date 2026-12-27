@@ -125,6 +125,8 @@ export function attachEditorInput(canvas: HTMLCanvasElement, store: Store<Editor
     if (isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
     const st = store.getState();
     if (e.key === ' ') {
+      if (e.target instanceof Element && e.target.closest('button')) return;
+      if (!canEdit()) return;
       spaceDown = true;
       e.preventDefault();
       return;
@@ -164,13 +166,14 @@ export function attachEditorInput(canvas: HTMLCanvasElement, store: Store<Editor
   const onBlur = (): void => {
     spaceDown = false;
   };
+  const onContextMenu = (e: MouseEvent): void => e.preventDefault();
 
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerup', onPointerUp);
   canvas.addEventListener('pointercancel', onPointerUp);
   canvas.addEventListener('wheel', onWheel, { passive: false });
-  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  canvas.addEventListener('contextmenu', onContextMenu);
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
   window.addEventListener('blur', onBlur);
@@ -180,6 +183,7 @@ export function attachEditorInput(canvas: HTMLCanvasElement, store: Store<Editor
     canvas.removeEventListener('pointerup', onPointerUp);
     canvas.removeEventListener('pointercancel', onPointerUp);
     canvas.removeEventListener('wheel', onWheel);
+    canvas.removeEventListener('contextmenu', onContextMenu);
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keyup', onKeyUp);
     window.removeEventListener('blur', onBlur);

@@ -11,17 +11,20 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.core.json"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "^6.0.0",
+    "@fontsource-variable/geist-mono": "^6.0.0",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "react-router": "^8.5.5"
   },
   "devDependencies": {
-    "typescript": "^7.0.2",
-    "vite": "^8.4.0",
-    "vitest": "^5.1.2",
-    "@vitejs/plugin-react": "^5.2.0",
+    "@tailwindcss/vite": "^4.1.17",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^5.2.0",
     "tailwindcss": "^4.1.17",
-    "@tailwindcss/vite": "^4.1.17"
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
   }
 }

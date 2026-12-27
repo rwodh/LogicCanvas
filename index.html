@@ -3,116 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#fafafa" />
     <title>LogicCanvas</title>
-    <link rel="stylesheet" href="/src/ui/styles.css" />
   </head>
   <body>
-    <div id="app">
-      <header class="topbar">
-        <h1>LogicCanvas</h1>
-        <button type="button" id="btn-new">New</button>
-        <button type="button" id="btn-open">Open…</button>
-        <button type="button" id="btn-import-v1">Import v1</button>
-        <button type="button" id="btn-save">Save</button>
-        <input type="file" id="file-input" accept=".json,application/json" hidden />
-        <input type="file" id="v1-file-input" accept=".map,.nodes" multiple hidden />
-        <label class="field">Graph <input type="text" id="graph-name" autocomplete="off" /></label>
-        <fieldset class="dir">
-          <legend class="sr-only">Edge direction</legend>
-          <label><input type="radio" name="dir" value="undirected" /> Undirected</label>
-          <label><input type="radio" name="dir" value="directed" /> Directed</label>
-        </fieldset>
-      </header>
-
-      <aside class="sidebar">
-        <section>
-          <h2>Algorithm</h2>
-          <label class="playback-field">Algorithm <select id="algorithm"></select></label>
-          <div id="algorithm-params"></div>
-          <div class="row">
-            <button type="button" class="primary" id="run">Run</button>
-            <button type="button" id="back-to-edit" hidden>Back to edit</button>
-          </div>
-          <ul id="run-problems" class="run-problems" role="status" hidden></ul>
-        </section>
-        <section id="editor-tools">
-          <h2>Tools</h2>
-          <div id="tools" class="tools">
-            <button type="button" data-tool="select"><span class="key">1</span> Select / Move</button>
-            <button type="button" data-tool="node"><span class="key">2</span> Add node</button>
-            <button type="button" data-tool="edge"><span class="key">3</span> Add edge</button>
-            <button type="button" data-tool="delete"><span class="key">4</span> Delete</button>
-          </div>
-        </section>
-        <section id="editor-properties">
-          <h2>Selected</h2>
-          <p id="props-empty" class="muted">Nothing selected.</p>
-          <div id="props-node" hidden>
-            <p id="node-summary" class="muted"></p>
-            <label class="field">Label <input type="text" id="node-label" autocomplete="off" /></label>
-            <div class="row">
-              <button type="button" id="btn-start"><span class="key">S</span> Set start</button>
-              <button type="button" id="btn-end"><span class="key">E</span> Set end</button>
-            </div>
-          </div>
-          <div id="props-edge" hidden>
-            <p id="edge-summary" class="muted"></p>
-            <label class="field">Weight <input type="text" id="edge-weight" inputmode="decimal" autocomplete="off" /></label>
-          </div>
-        </section>
-        <section class="help muted" id="editor-help">
-          <p>Wheel: zoom. Drag empty space (or Space + drag, or middle button): pan.</p>
-          <p>Delete / Backspace removes the selection. Esc cancels.</p>
-        </section>
-        <section>
-          <h2>Pseudocode</h2>
-          <ol id="pseudocode" class="pseudocode"></ol>
-        </section>
-        <section>
-          <h2>Stats</h2>
-          <dl id="trace-stats" class="trace-stats">
-            <dt>Instrumented time</dt><dd id="instrumented-time">—</dd>
-          </dl>
-          <p id="trace-result" hidden></p>
-          <p id="trace-notice" class="run-problems" hidden></p>
-        </section>
-      </aside>
-
-      <main class="stage">
-        <canvas id="canvas" tabindex="0" aria-label="Graph editor canvas"></canvas>
-      </main>
-
-      <section class="playback-bar" aria-label="Playback controls">
-        <div class="row">
-          <button type="button" id="play-reset" disabled>Reset</button>
-          <button type="button" id="play-prev" disabled>Step back</button>
-          <button type="button" id="play-toggle" disabled>Play</button>
-          <button type="button" id="play-next" disabled>Step forward</button>
-          <label class="field">Speed <select id="play-speed"></select></label>
-        </div>
-        <label class="seek-field">Step <input type="range" id="play-seek" min="-1" max="-1" value="-1" disabled />
-          <output id="play-position" for="play-seek">0 / 0</output>
-        </label>
-      </section>
-
-      <section id="trace-panels" class="trace-panels" aria-label="Algorithm trace details" hidden>
-        <section id="frontier-panel" class="trace-panel" aria-labelledby="frontier-title">
-          <h2 id="frontier-title">Frontier</h2>
-          <p id="frontier-limit" class="panel-limit"></p>
-          <ol id="frontier-list" class="trace-list" aria-label="Frontier items in removal order"></ol>
-        </section>
-        <section id="log-panel" class="trace-panel" aria-labelledby="log-title">
-          <h2 id="log-title">Step log</h2>
-          <p id="log-limit" class="panel-limit"></p>
-          <ol id="log-list" class="trace-list log-list" aria-label="Step log through current step"></ol>
-        </section>
-      </section>
-
-      <footer class="status">
-        <span id="status-text"></span>
-        <span id="status-zoom" class="muted"></span>
-      </footer>
-    </div>
-    <script type="module" src="/src/main.ts"></script>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

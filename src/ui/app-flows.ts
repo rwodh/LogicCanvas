@@ -147,6 +147,7 @@ export interface PlaybackViewPorts {
   getViewport(): Readonly<Viewport>;
   setViewport(viewport: Readonly<Viewport>): void;
   canvasSize(): { width: number; height: number };
+  fitGraph?(nodes: Graph['nodes'], width: number, height: number): Viewport;
   scheduleFrame(callback: () => void): void;
   isPlaying(): boolean;
 }
@@ -163,7 +164,8 @@ export function createPlaybackViewFlow(ports: PlaybackViewPorts): (playing: bool
       ports.scheduleFrame(() => {
         if (ports.isPlaying()) {
           const size = ports.canvasSize();
-          ports.setViewport(fitToGraph(ports.getGraph().nodes, size.width, size.height));
+          const nodes = ports.getGraph().nodes;
+          ports.setViewport(ports.fitGraph?.(nodes, size.width, size.height) ?? fitToGraph(nodes, size.width, size.height));
         }
       });
     } else if (!playing && previousPlaying && editViewport !== null) {

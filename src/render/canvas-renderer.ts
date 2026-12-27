@@ -107,8 +107,7 @@ export class CanvasRenderer {
     const th = themeFor(this.dark);
     const styles = visualStyles(this.dark);
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    ctx.fillStyle = th.bg;
-    ctx.fillRect(0, 0, this.cssW, this.cssH);
+    ctx.clearRect(0, 0, this.cssW, this.cssH);
     const inp = this.input;
     if (!inp) return;
     const { graph, viewport: vp, selection, visual } = inp;
@@ -128,7 +127,12 @@ export class CanvasRenderer {
       const s = shapes.get(e.id);
       if (!s) continue;
       const selected = e.id === selectedEdge;
-      const style = styles.edges[pathEdges.has(e.id) ? 'path' : visual?.edges[e.id] ?? 'idle'];
+      const edgeVisual = visual?.edges[e.id] ?? 'idle';
+      const baseStyle = styles.edges[pathEdges.has(e.id) ? 'path' : edgeVisual];
+      const bothSettled = visual?.nodes[e.from]?.state === 'settled' && visual?.nodes[e.to]?.state === 'settled';
+      const style = !pathEdges.has(e.id) && edgeVisual === 'tree'
+        ? { ...baseStyle, color: bothSettled ? (this.dark ? '#fb923c' : '#f97316') : (this.dark ? '#3b82f6' : '#2563eb') }
+        : baseStyle;
       ctx.strokeStyle = selected ? th.accent : style.color;
       ctx.fillStyle = ctx.strokeStyle;
       ctx.lineWidth = selected ? 4 : style.width;
@@ -156,11 +160,13 @@ export class CanvasRenderer {
       const text = formatWeight(e.weight);
       const w = ctx.measureText(text).width + 8;
       ctx.fillStyle = th.chipBg;
-      ctx.fillRect(s.mid.x - w / 2, s.mid.y - 8, w, 16);
+      ctx.beginPath();
+      ctx.roundRect(s.mid.x - w / 2, s.mid.y - 8, w, 16, 8);
+      ctx.fill();
       if (e.id === selectedEdge) {
         ctx.strokeStyle = th.accent;
         ctx.lineWidth = 1.5;
-        ctx.strokeRect(s.mid.x - w / 2, s.mid.y - 8, w, 16);
+        ctx.stroke();
       }
       ctx.fillStyle = th.chipText;
       ctx.fillText(text, s.mid.x, s.mid.y + 0.5);

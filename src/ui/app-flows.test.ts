@@ -73,18 +73,21 @@ describe('app flows', () => {
     let playing = false;
     const frames: (() => void)[] = [];
     const setViewport = vi.fn((next: Readonly<typeof viewport>) => { viewport = next as typeof viewport; });
+    const fitGraph = vi.fn(() => ({ panX: 42, panY: 51, zoom: 1.5 }));
     const sync = createPlaybackViewFlow({
       getGraph: () => graph,
       getViewport: () => viewport,
       setViewport,
       canvasSize: () => ({ width: 800, height: 600 }),
+      fitGraph,
       scheduleFrame: (callback) => frames.push(callback),
       isPlaying: () => playing,
     });
     sync(true);
     playing = true;
     frames.shift()!();
-    expect(viewport).not.toEqual({ panX: 13, panY: 19, zoom: 2 });
+    expect(fitGraph).toHaveBeenCalledWith(graph.nodes, 800, 600);
+    expect(viewport).toEqual({ panX: 42, panY: 51, zoom: 1.5 });
     playing = false;
     sync(false);
     frames.shift()!();

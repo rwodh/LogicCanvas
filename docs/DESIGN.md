@@ -1,7 +1,8 @@
 # LogicCanvas — Design
 
-Status: M5.1 awaiting manual testing. The editor, algorithms, playback, frontier and log panels,
-instrumented timing, and v1 import are implemented. Licence: MIT.
+Status: M5.2b implemented; manual browser checks are pending in `docs/MANUAL-TEST-M5.2.md`. The React UI
+uses the existing graph editor, trace controller, algorithms, importer, and Canvas renderer.
+Licence: MIT.
 
 ---
 
@@ -882,20 +883,21 @@ start / end; mouse wheel zooms, dragging empty space pans.
 
 ### 9.2 Dependencies
 
-React is a runtime dependency for the planned UI. The current vanilla UI remains in use through
-M5.2a while its playback, trace and app-flow logic moves behind framework-independent modules.
-Tailwind is installed and configured for Vite, but its stylesheet is not imported until the React UI
-milestone so its reset does not change the current appearance.
+React is the UI runtime. M5.2b replaces the vanilla shell with React, React Router and Tailwind while
+keeping the playback, trace and app-flow logic behind the existing modules. Geist and Geist Mono are
+self-hosted with fontsource. Tailwind scans `src/` only.
 
 | Package | Placement | Why |
 |---|---|---|
 | `react`, `react-dom` | runtime | React UI and browser DOM rendering. |
+| `react-router` | runtime | Root route and redirect for unknown paths. |
+| `@fontsource-variable/geist`, `@fontsource-variable/geist-mono` | runtime | Self-hosted UI and code fonts. |
 | `typescript` | development | Type-checking (`tsc --noEmit`) for app and the DOM-free core config. |
 | `vite` | development | Dev server and static production build (the `dist/` folder Cloudflare Pages serves). |
 | `vitest` | development | Test runner sharing Vite's TypeScript handling; Node environment. |
 | `@vitejs/plugin-react` | development | React JSX and Vite integration. |
 | `@types/react`, `@types/react-dom` | development | Type declarations for React and its DOM renderer. |
-| `tailwindcss`, `@tailwindcss/vite` | development | Tailwind setup for the next UI milestone. |
+| `tailwindcss`, `@tailwindcss/vite` | development | Tailwind styles for the React UI, scanning `src/` only. |
 
 Considered and **not** used:
 
@@ -1029,7 +1031,7 @@ panel and compare mode (decision log #5).
 | # | Decision | Source |
 |---|---|---|
 | 1 | Milestones M2–M10 are used exactly as planned by the project owner; deploy stays at M5. | Owner |
-| 2 | React + TypeScript + Tailwind on Vite for the UI; M5.2a prepares the boundary while retaining the current vanilla UI. | Owner |
+| 2 | React + TypeScript + Tailwind on Vite for the UI; M5.2a prepared the boundary and M5.2b replaced the vanilla shell. | Owner |
 | 3 | v1 import keeps parallel edges and zero weights exactly as v1 accepted them, with an import warning. | Owner |
 | 4 | One `directed` flag per graph is enough for now. OSM: two-way road = two directed edges, one-way = one. | Owner |
 | 5 | TSP uses Euclidean or metric-closure instances; the UI shows which one a run used. | Owner |
@@ -1049,6 +1051,7 @@ panel and compare mode (decision log #5).
 | 19 | `maxSteps` default is 200,000. | Owner |
 | 20 | M8: saved JSON stores the image name and size, not the image; the user re-selects it on load. | Owner |
 | 21 | M9: roads only first; map tiles maybe later. | Owner |
+| 22 | M5.2b uses React Router at `/`, self-hosted Geist fonts, the existing Canvas renderer, and no new test dependencies. | Owner |
 
 ### 12.2 Open questions
 

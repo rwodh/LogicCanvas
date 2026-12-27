@@ -69,3 +69,23 @@ export function fitToGraph(
   const cy = (minY + maxY) / 2;
   return { zoom, panX: width / 2 - cx * zoom, panY: height / 2 - cy * zoom };
 }
+
+export interface ViewInsets { top: number; right: number; bottom: number; left: number }
+
+/** Fits nodes inside a canvas area that excludes fixed overlays such as a legend and scrubber. */
+export function fitToGraphInSafeArea(
+  nodes: readonly { pos: Vec2 }[],
+  width: number,
+  height: number,
+  insets: ViewInsets,
+  margin = 40,
+  maxZoom = 2,
+): Viewport {
+  if (nodes.length === 0 || width <= 0 || height <= 0) return defaultViewport();
+  const left = Math.min(width, Math.max(0, insets.left));
+  const right = Math.min(Math.max(0, width - left), Math.max(0, insets.right));
+  const top = Math.min(height, Math.max(0, insets.top));
+  const bottom = Math.min(Math.max(0, height - top), Math.max(0, insets.bottom));
+  const fitted = fitToGraph(nodes, Math.max(1, width - left - right), Math.max(1, height - top - bottom), margin, maxZoom);
+  return { ...fitted, panX: fitted.panX + left, panY: fitted.panY + top };
+}

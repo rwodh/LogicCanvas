@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { bfs } from '../algorithms/bfs';
 import { createGraph, addNode, addEdge, type Graph } from '../core/graph';
 import { PlaybackController, type PlaybackSnapshot } from './playback-controller';
@@ -47,6 +47,19 @@ describe('PlaybackController external store', () => {
     expect(stepped).not.toBe(started);
     expect(stepped.version).toBeGreaterThan(started.version);
     expect(stepped.index).toBe(0);
+  });
+
+  it('calls onRun only after a run has produced a trace', () => {
+    const onRun = vi.fn();
+    const valid = new PlaybackController(sampleGraph(), { schedule: scheduled().schedule, onRun });
+    valid.run(4);
+    expect(valid.getSnapshot().trace).not.toBeNull();
+    expect(onRun).toHaveBeenCalledOnce();
+
+    const invalid = new PlaybackController(createGraph('empty'), { schedule: scheduled().schedule, onRun });
+    invalid.run(4);
+    expect(invalid.getSnapshot().trace).toBeNull();
+    expect(onRun).toHaveBeenCalledOnce();
   });
 
   it('keeps a matching trace, resets parameters on graph identity changes, and drops mismatches', () => {

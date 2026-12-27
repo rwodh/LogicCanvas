@@ -20,10 +20,10 @@ export interface Theme {
   font: string;
 }
 
-const font = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const font = '"Geist Variable", ui-sans-serif, system-ui, sans-serif';
 
 export const lightTheme: Theme = {
-  bg: '#fbfbfc',
+  bg: '#fafafa',
   edge: '#5b6472',
   node: '#ffffff',
   nodeStroke: '#2f3744',
@@ -39,7 +39,7 @@ export const lightTheme: Theme = {
 };
 
 export const darkTheme: Theme = {
-  bg: '#14181e',
+  bg: '#08080a',
   edge: '#9aa4b2',
   node: '#222a35',
   nodeStroke: '#cdd5df',
@@ -65,9 +65,9 @@ export function visualStyles(dark: boolean): {
   path: string;
 } {
   const th = themeFor(dark);
-  const blue = dark ? '#69aeff' : '#1764c0';
-  const amber = dark ? '#ffc56b' : '#9a5800';
-  const green = dark ? '#63d998' : '#16804a';
+  const blue = dark ? '#3b82f6' : '#2563eb';
+  const amber = dark ? '#fb923c' : '#f97316';
+  const green = dark ? '#34d399' : '#16804a';
   const red = dark ? '#ff938b' : '#ad342e';
   const edge = (color: string, width = 2, dash: number[] = []): StrokeStyle => ({ color, width, dash });
   const node = (color: string, width: number, dash: number[], ring = false): NodeStyle =>
@@ -75,7 +75,7 @@ export function visualStyles(dark: boolean): {
   return {
     nodes: {
       idle: node(th.nodeStroke, 2, []), frontier: node(blue, 2, [4, 3]),
-      current: node(amber, 3, [3, 2], true), visited: node(blue, 3, []), settled: node(green, 3, [], true),
+      current: node(th.text, 3, [3, 2], true), visited: node(blue, 3, []), settled: node(amber, 3, [], true),
     },
     edges: {
       idle: edge(th.edge), considering: edge(amber, 4, [5, 3]), relaxed: edge(blue, 3, [4, 3]),
